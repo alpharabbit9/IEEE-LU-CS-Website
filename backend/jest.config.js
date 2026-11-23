@@ -10,6 +10,9 @@ export default {
     '^.+\\.ts$': ['ts-jest', { useESM: true, tsconfig: 'tsconfig.json' }],
   },
   setupFiles: ['<rootDir>/test/setup-env.ts'],
+  // The integration suites share one test database and truncate its tables, so test files run one
+  // at a time; parallel workers would wipe each other's fixtures.
+  maxWorkers: 1,
   // Integration tests hit a real (remote) Postgres; allow for connection and round-trip latency.
   testTimeout: 30_000,
 };

@@ -6,7 +6,11 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { asErrorCode, codeForStatus, ErrorCode } from '../errors/error-codes.js';
+import {
+  asErrorCode,
+  codeForStatus,
+  ErrorCode,
+} from '../errors/error-codes.js';
 import type { ErrorResponseDto } from '../errors/error-response.dto.js';
 import { requestPath } from '../http/request-path.js';
 import { JsonLogger } from '../logging/json-logger.service.js';

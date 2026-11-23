@@ -1,17 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { AuditAction } from './audit-actions.js';
+import type { AuditAction, AuditSystemSource } from './audit-actions.js';
+
+/**
+ * Who performed an audited action. Almost always a person, identified by their Supabase auth user
+ * id. A system operation with no human behind it says so explicitly instead of borrowing someone's
+ * identity (ADR 0005 §4).
+ */
+export type AuditActor =
+  { readonly userId: string } | { readonly system: AuditSystemSource };
 
 export interface AuditEntry {
-  /** Supabase auth user id of whoever performed the action. */
-  actorUserId: string;
+  actor: AuditActor;
   action: AuditAction;
   entityType: string;
   /** Polymorphic: validated by the calling service, not by a foreign key (AGENTS.md §9). */
   entityId: string;
-  before?: Prisma.InputJsonValue;
-  after?: Prisma.InputJsonValue;
+  before?: Prisma.InputJsonObject;
+  after?: Prisma.InputJsonObject;
   ipAddress?: string | null;
   userAgent?: string | null;
 }
@@ -33,14 +40,20 @@ export class AuditService {
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const client = tx ?? this.prisma;
+    const { actor } = entry;
+    const isSystem = 'system' in actor;
+
     await client.auditLog.create({
       data: {
-        actorUserId: entry.actorUserId,
+        // NULL only for a system operation; `source` then names it inside the payload.
+        actorUserId: isSystem ? null : actor.userId,
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,
         beforeData: entry.before,
-        afterData: entry.after,
+        afterData: isSystem
+          ? { ...entry.after, source: actor.system }
+          : entry.after,
         ipAddress: entry.ipAddress ?? null,
         userAgent: entry.userAgent ?? null,
       },

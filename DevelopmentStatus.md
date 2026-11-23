@@ -11,7 +11,7 @@
 | 00 | Project Foundation & Document Reconciliation | In progress | Implementation reported; phase report missing; user acceptance pending |
 | 01 | Design System & App Shell | In progress | Implementation and automated verification reported; user visual review/acceptance pending |
 | 02 | Database Foundation | In progress | Implementation and automated verification reported; user acceptance pending |
-| 03 | Access Control & Auth Backend | Not started | Not started |
+| 03 | Access Control & Auth Backend | In progress | Implementation and automated verification reported 2026-11-23; Supabase signing-key confirmation (NC-06) and user acceptance pending |
 | 04 | Auth Frontend & Integration | Not started | Not started |
 | 05 | Dashboard Shell & Route Protection | Not started | Not started |
 | 06 | Admin Accounts & Role Assignment | Not started | Not started |
@@ -205,7 +205,8 @@ Validation:
 Known issues / follow-ups:
 - New requirement raised at the gate (out of scope here): an IEEE member roster + `ieee_id`
   confirmation at account creation — to be designed in the account-creation/applications phase
-  (Phase 03/14–15) with its own schema addition and ADR (ADR 0004).
+  (Phase 03/14–15) with its own schema addition and ADR (ADR 0004). Confirmed 2026-11-23: not part
+  of Phase 03 (its plan block does not include it); Phase 06 or 14–15.
 - Dev DB is Neon (not local Postgres as ADR 0001 §2 assumed); test DB is a separate Neon database
   `ieee_lu_cs_test` (not a Neon branch). Recorded in ADR 0004.
 - `pg_trgm` GIN index on `members.full_name` (schema.md §29) deferred to Phase 17 (name search).
@@ -215,6 +216,57 @@ Known issues / follow-ups:
 
 ---
 
-## Phases 03–46
+## Phase 03 — Access Control & Auth Backend
+
+Status: IN PROGRESS — implementation and automated verification reported 2026-11-23; Supabase
+signing-key confirmation (NC-06) and user acceptance pending (see `docs/verification/phase-03/report.md`
+and `docs/decisions/0005-phase-03-access-control-and-auth.md`). Built on Phases 00–02, which remain
+unaccepted, with the user's explicit authorisation.
+
+Implemented (per `plan.md` § Phase 03 scope; reconciled from an unreviewed 2026-10-18 draft):
+- Global `JwtAuthGuard` + `@Public()`; Supabase JWT verification with **ES256/RS256 only** against
+  the project's published keys (no HS256, no shared secret); key-set outage → 503
+  `AUTH_PROVIDER_UNAVAILABLE`.
+- Principal resolved from PostgreSQL on every request (no cache; JWT role claims ignored);
+  `@RequirePermission()` + `PermissionsGuard` (no Super Admin bypass); `ScopeService`;
+  admin-account policy (managing any admin needs Super Admin).
+- `AuditService` (append-only, transaction-capable, explicit `{ userId } | { system }` actor);
+  migration `0001a_audit_system_actor` makes `audit_logs.actor_user_id` nullable for system
+  operations (applied to dev and test).
+- `MembersService.createMember()` with IA-01 slugs (fixed collision detection under
+  `@prisma/adapter-pg`); `GET /api/v1/me/session` → `SessionDto`; Swagger bearer auth.
+- `bootstrap:super-admin`: first Super Admin only (guard + advisory lock), system audit actor,
+  `ACTIVE`, `assigned_by` NULL.
+- ADR 0005 corrected (earlier "Accepted" status was wrong) and now records the user-approved
+  decisions D1–D13.
+
+Tests:
+- New: 6 integration suites (authentication, provider outage, authorization, members, audit,
+  bootstrap) and 2 unit suites (slug, role codes); extended env-validation and filter specs.
+- Full backend suite: 21 suites, 145 tests PASS (was 13/67 at Phase 02). Defects the new tests
+  found and that were fixed: slug-collision detection under the Prisma driver adapter, an ESM import
+  cycle in the bootstrap script, and Prisma's transaction wait being shorter than a cold
+  remote-database connection.
+
+Validation:
+- `tsc`, ESLint, Prettier (all files except the untracked `backend/ieee_members.json`), build and
+  `prisma validate` pass. Migrations apply from an empty schema with no drift; dev and test have no
+  drift. Configuration smoke check against the real Supabase key endpoint passes.
+- Architecture: PASS (backend only; guards server-side; module boundaries kept). Schema: one
+  approved deviation (nullable audit actor, ADR 0005 §4). PRD: ROLE-01/02/03, IA-01 verified.
+
+Human review state: N/A (backend-only phase).
+
+Known issues / follow-ups:
+- NC-06: confirm in Supabase Dashboard → Project Settings → JWT Keys that the current key is ECC
+  (P-256) or RSA. Issuer/audience defaults unverified against a real token until Phase 04.
+- `backend/ieee_members.json` (untracked, not created by Claude, appears to list people) is not
+  git-ignored and fails `prettier --check`; the user decides where it belongs.
+- Bootstrap writes no initial membership-status-history row (Phase 06 introduces it).
+- Phase 03 changes are uncommitted on `phase/03-access-control-auth` (baseline `a741b0d`).
+
+---
+
+## Phases 04–46
 
 Status: NOT STARTED. Scope, acceptance criteria, and blocking decisions live in `plan.md` §7 per-phase blocks. Do not start without an explicit "Proceed to Phase NN" instruction (AGENTS.md §3).

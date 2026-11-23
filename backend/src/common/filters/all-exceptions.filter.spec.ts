@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import {
   ArgumentsHost,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { ErrorCode } from '../errors/error-codes.js';
@@ -34,6 +35,30 @@ function run(exception: unknown) {
 }
 
 describe('AllExceptionsFilter', () => {
+  it('keeps a more specific known code carried on the exception (ADR 0005 §10)', () => {
+    const { response, body } = run(
+      new ForbiddenException({
+        message: 'Outside your scope.',
+        code: ErrorCode.RESOURCE_OUTSIDE_ADMIN_SCOPE,
+      }),
+    );
+
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(body).toMatchObject({
+      statusCode: 403,
+      code: ErrorCode.RESOURCE_OUTSIDE_ADMIN_SCOPE,
+      message: 'Outside your scope.',
+    });
+  });
+
+  it('ignores a code this application does not define and falls back to the status mapping', () => {
+    const { body } = run(
+      new ForbiddenException({ message: 'Nope.', code: 'MADE_UP_CODE' }),
+    );
+
+    expect(body.code).toBe(ErrorCode.FORBIDDEN);
+  });
+
   it('maps HttpExceptions to their status, a stable code and the standard envelope', () => {
     const { response, body } = run(new NotFoundException('Event not found'));
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from '@jest/globals';
 import { validateEnv } from './env.validation.js';
 
@@ -24,17 +25,36 @@ describe('validateEnv', () => {
     });
   });
 
-  it('treats the HS256 shared secret as optional (ADR 0005 §1)', () => {
-    expect(validateEnv(VALID).SUPABASE_JWT_SECRET).toBeUndefined();
+  it('treats an empty SUPABASE_JWT_ISSUER as unset, so the default issuer applies', () => {
     expect(
-      validateEnv({ ...VALID, SUPABASE_JWT_SECRET: 'shared' })
-        .SUPABASE_JWT_SECRET,
-    ).toBe('shared');
+      validateEnv({ ...VALID, SUPABASE_JWT_ISSUER: '' }).SUPABASE_JWT_ISSUER,
+    ).toBeUndefined();
+    expect(
+      validateEnv({
+        ...VALID,
+        SUPABASE_JWT_ISSUER: 'https://auth.example.org/auth/v1',
+      }).SUPABASE_JWT_ISSUER,
+    ).toBe('https://auth.example.org/auth/v1');
+  });
+
+  it('starts from a copy of .env.example once its required values are filled in', () => {
+    const example = parseEnv(
+      readFileSync(path.join(process.cwd(), '.env.example'), 'utf8'),
+    );
+
+    expect(() =>
+      validateEnv({
+        ...example,
+        DATABASE_URL: VALID.DATABASE_URL,
+        SUPABASE_URL: VALID.SUPABASE_URL,
+      }),
+    ).not.toThrow();
   });
 
   it('refuses to start without SUPABASE_URL, so no request could be authenticated', () => {
-    const { SUPABASE_URL: _omitted, ...withoutSupabase } = VALID;
-    expect(() => validateEnv(withoutSupabase)).toThrow(/SUPABASE_URL/);
+    expect(() => validateEnv({ ...VALID, SUPABASE_URL: undefined })).toThrow(
+      /SUPABASE_URL/,
+    );
   });
 
   it('converts numeric strings from the process environment', () => {

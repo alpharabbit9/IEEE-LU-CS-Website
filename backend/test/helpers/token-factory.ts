@@ -9,16 +9,24 @@ export interface TokenFactory {
   jwks: { keys: unknown[] };
   /** Signed with the key published in `jwks` (the asymmetric path). */
   asymmetric(sub: string, claims?: JWTPayload): Promise<string>;
-  /** Signed with the shared secret (the legacy HS256 path). */
+  /** HS256 with a shared secret: the legacy scheme, which the server must reject (ADR 0005 §1). */
   symmetric(sub: string, claims?: JWTPayload): Promise<string>;
   /** Well-formed and correctly signed, but already expired. */
   expired(sub: string): Promise<string>;
   /** Signed by a key the server has never published. */
   wrongKey(sub: string): Promise<string>;
+  /** Correctly signed, but names a key id that is not in the published key set. */
+  unknownKid(sub: string): Promise<string>;
   /** An unsigned `alg: none` token — the classic downgrade attempt. */
   unsigned(sub: string): string;
   /** Correctly signed, but for a different issuer. */
   foreignIssuer(sub: string): Promise<string>;
+  /** Correctly signed, but for a different audience. */
+  wrongAudience(sub: string): Promise<string>;
+  /** Correctly signed, but with no `sub` claim at all. */
+  withoutSubject(): Promise<string>;
+  /** HS512: an algorithm outside the accepted list. */
+  unsupportedAlgorithm(sub: string): Promise<string>;
 }
 
 /**
@@ -46,7 +54,9 @@ export async function createTokenFactory(
       .setExpirationTime('5m');
 
   return {
-    jwks: { keys: [{ ...publicJwk, kid: KEY_ID, alg: ASYMMETRIC_ALG, use: 'sig' }] },
+    jwks: {
+      keys: [{ ...publicJwk, kid: KEY_ID, alg: ASYMMETRIC_ALG, use: 'sig' }],
+    },
 
     asymmetric: (sub, claims) =>
       claimsFor(sub, claims)
@@ -86,6 +96,11 @@ export async function createTokenFactory(
       return `${header}.${payload}.`;
     },
 
+    unknownKid: (sub) =>
+      claimsFor(sub)
+        .setProtectedHeader({ alg: ASYMMETRIC_ALG, kid: 'not-published' })
+        .sign(signing.privateKey),
+
     foreignIssuer: (sub) =>
       new SignJWT({})
         .setSubject(sub)
@@ -95,5 +110,27 @@ export async function createTokenFactory(
         .setExpirationTime('5m')
         .setProtectedHeader({ alg: ASYMMETRIC_ALG, kid: KEY_ID })
         .sign(signing.privateKey),
+
+    wrongAudience: (sub) =>
+      new SignJWT({})
+        .setSubject(sub)
+        .setIssuer(issuer)
+        .setAudience('anon')
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .setProtectedHeader({ alg: ASYMMETRIC_ALG, kid: KEY_ID })
+        .sign(signing.privateKey),
+
+    withoutSubject: () =>
+      new SignJWT({})
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .setProtectedHeader({ alg: ASYMMETRIC_ALG, kid: KEY_ID })
+        .sign(signing.privateKey),
+
+    unsupportedAlgorithm: (sub) =>
+      claimsFor(sub).setProtectedHeader({ alg: 'HS512' }).sign(secret),
   };
 }

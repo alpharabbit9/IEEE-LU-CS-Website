@@ -5,7 +5,7 @@ import type { Principal } from './principal.js';
 
 /**
  * Builds the principal from PostgreSQL: `sub` → `members.user_id` → `user_roles` →
- * `role_permissions` → `admin_scopes` (Architecture.md §20, plan.md Phase 03). Nothing here reads
+ * `role_permissions` → `admin_scopes` (Architecture.md §24–25, plan.md Phase 03). Nothing here reads
  * the token. Not cached: role and scope changes must take effect on the next request (ADR 0005 §9).
  */
 @Injectable()

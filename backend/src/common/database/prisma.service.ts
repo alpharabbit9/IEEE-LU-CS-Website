@@ -8,6 +8,7 @@ const logger = new Logger('Database');
 
 // Without a timeout an unreachable database would leave requests (and the health check) hanging.
 const CONNECTION_TIMEOUT_MS = 5_000;
+const TRANSACTION_START_MARGIN_MS = 5_000;
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
@@ -23,6 +24,15 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
             logger.warn(`Idle database connection error: ${error.message}`),
         },
       ),
+      // A transaction that needs a fresh pool connection must be allowed to outlast the slowest
+      // connection the pool accepts, plus the BEGIN round trip. Prisma's 2 s default is shorter
+      // than a cold TLS connection to a remote database (measured: transactions on new connections
+      // started after 3.5–3.9 s against Neon), so concurrent transactions failed with "Unable to
+      // start a transaction in the given time". A connection slower than CONNECTION_TIMEOUT_MS
+      // still fails, with its own timeout error.
+      transactionOptions: {
+        maxWait: CONNECTION_TIMEOUT_MS + TRANSACTION_START_MARGIN_MS,
+      },
     });
   }
 

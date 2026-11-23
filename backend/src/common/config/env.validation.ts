@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -51,9 +51,9 @@ export class EnvironmentVariables {
   LOG_LEVEL!: (typeof LOG_LEVELS)[number];
 
   /**
-   * The Supabase project origin. Required: it locates the JWKS endpoint used to verify
-   * asymmetrically signed access tokens and provides the default issuer, so a backend without it
-   * could not authenticate anyone (ADR 0005 §1).
+   * The Supabase project origin. Required: it locates the published public keys used to verify
+   * access tokens (ES256/RS256 only) and provides the default issuer, so a backend without it could
+   * not authenticate anyone (ADR 0005 §1).
    */
   @Matches(/^https?:\/\/[^/\s]+$/, {
     message:
@@ -62,15 +62,12 @@ export class EnvironmentVariables {
   SUPABASE_URL!: string;
 
   /**
-   * Only needed while the project still signs tokens with the legacy shared secret (HS256). When
-   * it is absent, HS256 tokens are rejected and only ES256/RS256 are accepted.
+   * Defaults to `<SUPABASE_URL>/auth/v1`; override only for a self-hosted project. An empty value,
+   * as `.env.example` ships it, means "not set" rather than an invalid issuer.
    */
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  SUPABASE_JWT_SECRET?: string;
-
-  /** Defaults to `<SUPABASE_URL>/auth/v1`; override only for a self-hosted project. */
+  @Transform(({ value }: { value: unknown }) =>
+    value === '' ? undefined : value,
+  )
   @IsOptional()
   @IsString()
   @MinLength(1)

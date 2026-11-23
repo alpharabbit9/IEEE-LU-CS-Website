@@ -1,4 +1,8 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ErrorCode } from './error-codes.js';
 
 /**
@@ -11,6 +15,20 @@ import { ErrorCode } from './error-codes.js';
 export class UnauthenticatedException extends UnauthorizedException {
   constructor(message = 'Authentication required.') {
     super({ message, code: ErrorCode.UNAUTHENTICATED });
+  }
+}
+
+/**
+ * 503. The identity provider's signing keys could not be loaded, so no token can be checked right
+ * now. Deliberately not 401: the caller's session may be perfectly valid (ADR 0005 §11).
+ */
+export class AuthProviderUnavailableException extends ServiceUnavailableException {
+  constructor() {
+    super({
+      message:
+        'Sign-in cannot be verified right now. Please try again shortly.',
+      code: ErrorCode.AUTH_PROVIDER_UNAVAILABLE,
+    });
   }
 }
 

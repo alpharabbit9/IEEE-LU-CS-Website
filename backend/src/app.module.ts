@@ -37,7 +37,7 @@ import { MembersModule } from './members/members.module.js';
   ],
   providers: [
     // Order matters and is fixed here rather than left to module resolution: rate-limit before
-    // doing any work, authenticate before authorizing (Architecture.md §8 pipeline).
+    // doing any work, authenticate before authorizing (AGENTS.md §8 pipeline).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useExisting: JwtAuthGuard },
     { provide: APP_GUARD, useExisting: PermissionsGuard },

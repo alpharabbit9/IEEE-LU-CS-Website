@@ -22,7 +22,7 @@
 | 00 — Project Foundation & Document Reconciliation | RD-01, RD-07, RD-14, NC-03 | `Architecture.md` §§2, 5–6, 16–18, 46–52, 63, 70–71, 81; `TechStack.md` §§2, 13–16, 43–46, 49–54; `plan.md` §§2–3, 10–11; `README.md` and ADR 0001 for the recorded PostgreSQL setup decision. Read `schema.md` only for the approved Prisma/database setup decision. |
 | 01 — Design System & App Shell | NFR-10, NC-04, RD-15 | `design.md` §§1–13; `Architecture.md` §§7–8, 12–15, 60–62; `TechStack.md` §§3–8, 40–41. |
 | 02 — Database Foundation | NC-01, NC-02, RD-03, RD-04, RD-10 | `schema.md` §§2–9 plus naming/timestamp rules §§4–6; `Architecture.md` §§3.1–3.4, 22–23, 74–75; `TechStack.md` §§17–19. |
-| 03 — Access Control & Auth Backend | IA-01, ROLE-01..03, NC-06, RD-12, RD-13 | `Architecture.md` §§18–26, 44, 49–51, 78–80, 82; `schema.md` §§2.2–2.3, 7–8, 23; `TechStack.md` §§14–15, 20–24, 26–29; PRD role/permission matrix §§3.2–3.4. |
+| 03 — Access Control & Auth Backend | IA-01, ROLE-01..03, NC-06, RD-12, RD-13 | `Architecture.md` §§18–26, 44, 49–51, 79–80, 82; `schema.md` §§2.2–2.3, 7–8, 23; `TechStack.md` §§14–15, 20–24, 26–29; PRD role/permission matrix §§3.2–3.4. |
 | 04 — Auth Frontend & Integration | APP-03, NFR-05, NC-03, NC-07..08, RD-06 | `Architecture.md` §§7–8, 11, 24, 51, 78; `TechStack.md` §§3, 20, 38–39, 43–44; `design.md` §§2–5, 9–10. |
 | 05 — Dashboard Shell & Route Protection | ADM-02, ADM-04 | `Architecture.md` §§7–12, 24–26, 72–73, 79; `TechStack.md` §§3, 9, 11, 20–24, 37–40; `design.md` §§2–5, 9–10. |
 | 06 — Admin Accounts & Role Assignment | ADM-01, ADM-03 | `Architecture.md` §§24–26, 44, 49, 79; `schema.md` §§7–8, 23; `TechStack.md` §§20–22, 27, 34. |

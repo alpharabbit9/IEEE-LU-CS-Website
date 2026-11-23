@@ -29,3 +29,14 @@ export const AuditEntityType = {
 
 export type AuditEntityType =
   (typeof AuditEntityType)[keyof typeof AuditEntityType];
+
+/**
+ * System operations audited without a human actor: `audit_logs.actor_user_id` is NULL and
+ * `after_data.source` holds one of these names (ADR 0005 §4). Never a stand-in "system user".
+ */
+export const AuditSystemSource = {
+  BOOTSTRAP_SUPER_ADMIN: 'bootstrap-super-admin',
+} as const;
+
+export type AuditSystemSource =
+  (typeof AuditSystemSource)[keyof typeof AuditSystemSource];

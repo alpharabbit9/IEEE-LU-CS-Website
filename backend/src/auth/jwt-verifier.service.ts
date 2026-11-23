@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   createRemoteJWKSet,
@@ -10,65 +10,95 @@ import {
   type JWTVerifyOptions,
 } from 'jose';
 import { EnvironmentVariables } from '../common/config/env.validation.js';
-import { UnauthenticatedException } from '../common/errors/app-exceptions.js';
+import {
+  AuthProviderUnavailableException,
+  UnauthenticatedException,
+} from '../common/errors/app-exceptions.js';
 
 /**
- * Algorithms verified against the project's published public keys. The token's `alg` selects the
- * path, which is only safe because each path passes its own single-purpose allow-list to
- * `jwtVerify`: the two never share key material, so a public key can never be used as an HMAC
- * secret (ADR 0005 §1).
+ * The only accepted algorithms: Supabase's asymmetric signing keys, checked against the public keys
+ * the project publishes. The legacy shared-secret scheme (HS256) is deliberately unsupported, so the
+ * backend holds no signing secret and there is no HMAC path a public key could be confused with
+ * (ADR 0005 §1). `jwtVerify` enforces this list before it resolves any key.
  */
-const ASYMMETRIC_ALGORITHMS = ['ES256', 'RS256'] as const;
-
-/** The legacy Supabase shared-secret algorithm. Usable only when SUPABASE_JWT_SECRET is set. */
-const SYMMETRIC_ALGORITHMS = ['HS256'] as const;
+const ACCEPTED_ALGORITHMS = ['ES256', 'RS256'] as const;
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The project's public keys could not be loaded: the provider's problem, not the token's. */
+class KeySetUnavailableError extends Error {}
+
 /** Verifies a Supabase access token and returns nothing but the auth user id it proves. */
 @Injectable()
 export class JwtVerifierService {
-  private readonly jwks: JWTVerifyGetKey;
-  private readonly secret?: Uint8Array;
+  private readonly logger = new Logger(JwtVerifierService.name);
+  private readonly getKey: JWTVerifyGetKey;
   private readonly verifyOptions: JWTVerifyOptions;
 
   constructor(config: ConfigService<EnvironmentVariables, true>) {
     const origin = config
       .get('SUPABASE_URL', { infer: true })
       .replace(/\/+$/, '');
-    const secret = config.get('SUPABASE_JWT_SECRET', { infer: true });
-
-    this.jwks = createRemoteJWKSet(
+    const remoteKeySet = createRemoteJWKSet(
       new URL(`${origin}/auth/v1/.well-known/jwks.json`),
     );
-    this.secret = secret ? new TextEncoder().encode(secret) : undefined;
+
+    // `jose` fetches the key set inside the same call that picks a key. Only "no key matches this
+    // token's kid" says anything about the token; a timeout, refused connection, non-200 response
+    // or malformed key set is an outage, and must not tell the caller their token is invalid
+    // (ADR 0005 §11).
+    this.getKey = async (header, token) => {
+      try {
+        return await remoteKeySet(header, token);
+      } catch (error) {
+        if (
+          error instanceof joseErrors.JWKSNoMatchingKey ||
+          error instanceof joseErrors.JWKSMultipleMatchingKeys
+        ) {
+          throw error;
+        }
+        throw new KeySetUnavailableError(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    };
+
     this.verifyOptions = {
       issuer:
         config.get('SUPABASE_JWT_ISSUER', { infer: true }) ??
         `${origin}/auth/v1`,
       audience: config.get('SUPABASE_JWT_AUDIENCE', { infer: true }),
+      algorithms: [...ACCEPTED_ALGORITHMS],
     };
   }
 
-  /** @returns the Supabase auth user id (`sub`). Throws 401 for every other outcome. */
+  /**
+   * @returns the Supabase auth user id (`sub`).
+   * @throws 401 for every token problem; 503 when the signing keys cannot be loaded.
+   */
   async verify(token: string): Promise<string> {
-    const algorithm = this.readAlgorithm(token);
-    const symmetric = (SYMMETRIC_ALGORITHMS as readonly string[]).includes(
-      algorithm,
-    );
+    this.assertAcceptedAlgorithm(token);
 
-    if (symmetric && this.secret === undefined) {
-      // Configuration gap, not a forged token: refuse rather than fall through to the other path.
+    let payload: JWTPayload;
+    try {
+      ({ payload } = await jwtVerify(token, this.getKey, this.verifyOptions));
+    } catch (error) {
+      if (error instanceof KeySetUnavailableError) {
+        this.logger.error(
+          `Could not load the Supabase signing keys: ${error.message}`,
+        );
+        throw new AuthProviderUnavailableException();
+      }
+      // Expiry is worth distinguishing so the frontend knows to refresh rather than sign out.
+      // Every other reason collapses to one message so nothing about the keys or claims leaks.
       throw new UnauthenticatedException(
-        'This token is signed with a shared secret, which this server is not configured to verify.',
+        error instanceof joseErrors.JWTExpired
+          ? 'Authentication token has expired.'
+          : 'Invalid authentication token.',
       );
     }
 
-    const payload = await this.verifySignature(
-      token,
-      symmetric ? this.secret : undefined,
-    );
     const sub = payload.sub;
     if (typeof sub !== 'string' || !UUID_PATTERN.test(sub)) {
       throw new UnauthenticatedException(
@@ -78,34 +108,8 @@ export class JwtVerifierService {
     return sub;
   }
 
-  /** `secret` present means the symmetric path; absent means verify against the project's JWKS. */
-  private async verifySignature(
-    token: string,
-    secret: Uint8Array | undefined,
-  ): Promise<JWTPayload> {
-    try {
-      const { payload } = secret
-        ? await jwtVerify(token, secret, {
-            ...this.verifyOptions,
-            algorithms: [...SYMMETRIC_ALGORITHMS],
-          })
-        : await jwtVerify(token, this.jwks, {
-            ...this.verifyOptions,
-            algorithms: [...ASYMMETRIC_ALGORITHMS],
-          });
-      return payload;
-    } catch (error) {
-      // Expiry is worth distinguishing so the frontend knows to refresh rather than sign out.
-      // Every other reason collapses to one message so nothing about the keys or claims leaks.
-      throw new UnauthenticatedException(
-        error instanceof joseErrors.JWTExpired
-          ? 'Authentication token has expired.'
-          : 'Invalid authentication token.',
-      );
-    }
-  }
-
-  private readAlgorithm(token: string): string {
+  /** Rejects malformed tokens and foreign algorithms (including `alg: none`) with a clear reason. */
+  private assertAcceptedAlgorithm(token: string): void {
     let algorithm: string | undefined;
     try {
       algorithm = decodeProtectedHeader(token).alg;
@@ -113,16 +117,13 @@ export class JwtVerifierService {
       throw new UnauthenticatedException('Malformed authentication token.');
     }
 
-    const accepted: readonly string[] = [
-      ...ASYMMETRIC_ALGORITHMS,
-      ...SYMMETRIC_ALGORITHMS,
-    ];
-    // Also what rejects `alg: none`: it is simply not on the list.
-    if (algorithm === undefined || !accepted.includes(algorithm)) {
+    if (
+      algorithm === undefined ||
+      !(ACCEPTED_ALGORITHMS as readonly string[]).includes(algorithm)
+    ) {
       throw new UnauthenticatedException(
         'Authentication token uses an unsupported signing algorithm.',
       );
     }
-    return algorithm;
   }
 }

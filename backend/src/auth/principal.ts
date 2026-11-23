@@ -1,6 +1,6 @@
 /**
  * The authenticated caller, always resolved from PostgreSQL — never from the JWT (ADR 0005 §1,
- * Architecture.md §20). A role claim inside the token is ignored.
+ * Architecture.md §24–25). A role claim inside the token is ignored.
  */
 export interface Principal {
   /** Supabase auth user id (`sub`). The key for `user_roles` and `admin_scopes`. */

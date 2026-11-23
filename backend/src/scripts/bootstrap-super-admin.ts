@@ -8,19 +8,36 @@
  * Create the user by hand in the Supabase dashboard first, then paste its id into
  * BOOTSTRAP_SUPER_ADMIN_USER_ID.
  *
- * Idempotent: running it again reports what already exists and changes nothing.
+ * Only the *first* Super Admin is created here. If a different user already holds SUPER_ADMIN the
+ * script refuses; further Super Admins come only through the audited admin-accounts flow (Phase 06).
+ * Re-running for the same user changes nothing, and completes a run that stopped half-way.
  */
 import { pathToFileURL } from 'node:url';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../app.module.js';
 import { RoleCode } from '../access-control/role-codes.js';
-import { AuditAction, AuditEntityType } from '../audit/audit-actions.js';
-import { AuditService } from '../audit/audit.service.js';
+import {
+  AuditAction,
+  AuditEntityType,
+  AuditSystemSource,
+} from '../audit/audit-actions.js';
+import { type AuditActor, AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../common/database/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { MembersService } from '../members/members.service.js';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Nobody assigns the first Super Admin, so the audit rows name the operation, not a person. */
+const BOOTSTRAP_ACTOR: AuditActor = {
+  system: AuditSystemSource.BOOTSTRAP_SUPER_ADMIN,
+};
+
+/** Transaction-scoped Postgres advisory lock: concurrent runs take turns at the final check. */
+const BOOTSTRAP_LOCK = 'ieee-lu-cs:bootstrap-super-admin';
+
+/** The bootstrapped member's status (ADR 0005 §4). Status never grants access (schema.md §2.3). */
+const BOOTSTRAP_MEMBERSHIP_STATUS = 'ACTIVE';
 
 export interface BootstrapInput {
   userId: string;
@@ -38,6 +55,16 @@ export interface BootstrapResult {
   slug: string;
   memberCreated: boolean;
   roleAssigned: boolean;
+}
+
+/** A different user already holds SUPER_ADMIN, so this is no longer a bootstrap. */
+export class BootstrapRefusedError extends Error {
+  constructor() {
+    super(
+      'A different user already holds SUPER_ADMIN. This script only creates the first Super Admin; ' +
+        'add further Super Admins through the admin-accounts flow.',
+    );
+  }
 }
 
 function readInput(): BootstrapInput {
@@ -62,10 +89,22 @@ function readInput(): BootstrapInput {
   return { userId, fullName, email };
 }
 
+async function anotherUserIsSuperAdmin(
+  client: Prisma.TransactionClient,
+  roleId: string,
+  userId: string,
+): Promise<boolean> {
+  const others = await client.userRole.count({
+    where: { roleId, NOT: { userId } },
+  });
+  return others > 0;
+}
+
 /**
- * Idempotent on both halves: an existing member is reused rather than duplicated, and the role is
- * assigned only when it is missing. Exported so the integration test exercises the real procedure
- * instead of a copy of it.
+ * Two steps, each atomic with its own audit row (ADR 0005 §4): the member (via `MembersService`, so
+ * slug generation and auditing follow the application's own path), then the role assignment. If the
+ * run stops between them, the member holds no role and therefore no access, and a re-run finishes
+ * the job. Exported so the integration test exercises the real procedure, not a copy of it.
  */
 export async function bootstrapSuperAdmin(
   { prisma, members, audit }: BootstrapDependencies,
@@ -81,54 +120,66 @@ export async function bootstrapSuperAdmin(
     );
   }
 
+  // Fast path: refuse before creating anything. The authoritative check is repeated under the lock.
+  if (await anotherUserIsSuperAdmin(prisma, role.id, input.userId)) {
+    throw new BootstrapRefusedError();
+  }
+
   const existing = await prisma.member.findFirst({
     where: { userId: input.userId, deletedAt: null },
     select: { slug: true },
   });
-
-  // The first Super Admin has no prior administrator, so they are their own audit actor.
   const member =
     existing ??
     (await members.createMember({
       fullName: input.fullName,
-      membershipStatusCode: 'ACTIVE',
+      membershipStatusCode: BOOTSTRAP_MEMBERSHIP_STATUS,
       userId: input.userId,
       email: input.email,
-      actorUserId: input.userId,
+      actor: BOOTSTRAP_ACTOR,
     }));
 
-  const alreadyAssigned =
-    (await prisma.userRole.count({
-      where: { userId: input.userId, roleId: role.id },
-    })) > 0;
+  const roleAssigned = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${BOOTSTRAP_LOCK}))`;
+    if (await anotherUserIsSuperAdmin(tx, role.id, input.userId)) {
+      throw new BootstrapRefusedError();
+    }
 
-  if (!alreadyAssigned) {
-    await prisma.$transaction(async (tx) => {
-      await tx.userRole.create({
-        data: { userId: input.userId, roleId: role.id },
-      });
-      await audit.record(
-        {
-          actorUserId: input.userId,
-          action: AuditAction.ROLE_ASSIGN,
-          entityType: AuditEntityType.USER_ROLE,
-          entityId: `${input.userId}:${role.id}`,
-          after: { role: RoleCode.SUPER_ADMIN, reason: 'bootstrap' },
-        },
-        tx,
-      );
+    const alreadyAssigned =
+      (await tx.userRole.count({
+        where: { userId: input.userId, roleId: role.id },
+      })) > 0;
+    if (alreadyAssigned) return false;
+
+    // `assigned_by` stays NULL: no administrator assigned this role (ADR 0005 §4).
+    await tx.userRole.create({
+      data: { userId: input.userId, roleId: role.id, assignedBy: null },
     });
-  }
+    await audit.record(
+      {
+        actor: BOOTSTRAP_ACTOR,
+        action: AuditAction.ROLE_ASSIGN,
+        entityType: AuditEntityType.USER_ROLE,
+        entityId: `${input.userId}:${role.id}`,
+        after: { userId: input.userId, role: RoleCode.SUPER_ADMIN },
+      },
+      tx,
+    );
+    return true;
+  });
 
   return {
     slug: member.slug,
     memberCreated: existing === null,
-    roleAssigned: !alreadyAssigned,
+    roleAssigned,
   };
 }
 
 async function main(): Promise<void> {
   const input = readInput();
+  // Loaded here rather than at the top, so importing this module (as the integration test does)
+  // neither validates the environment nor pulls in the whole application.
+  const { AppModule } = await import('../app.module.js');
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn'],
   });

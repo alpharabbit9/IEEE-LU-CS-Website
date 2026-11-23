@@ -179,11 +179,13 @@ model AdminScope {
 // ----------------------------------------------------------------------------------------------
 // Audit (schema.md §23). Append-only: no updated_at, no deleted_at. `entity_id` is a polymorphic
 // reference validated in the service layer, not a FK (AGENTS.md §9), so it is text, not UUID.
+// `actor_user_id` is NULL only for a system operation with no human actor (the Super Admin
+// bootstrap); `after_data.source` then names the operation (ADR 0005 §4).
 // ----------------------------------------------------------------------------------------------
 
 model AuditLog {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  actorUserId String   @map("actor_user_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
   action      String
   entityType  String   @map("entity_type")
   entityId    String   @map("entity_id")

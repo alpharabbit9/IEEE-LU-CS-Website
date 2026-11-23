@@ -41,7 +41,8 @@ export class SessionDto {
   @ApiProperty({
     type: [String],
     example: ['event.publish'],
-    description: 'Granular resource.action codes. The UI uses these for shaping only (ROLE-01).',
+    description:
+      'Granular resource.action codes. The UI uses these for shaping only (ROLE-01).',
   })
   permissions!: string[];
 

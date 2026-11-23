@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { AuditAction, AuditEntityType } from '../audit/audit-actions.js';
-import { AuditService } from '../audit/audit.service.js';
+import { type AuditActor, AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../common/database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { Member } from '../generated/prisma/client.js';
@@ -20,7 +20,7 @@ export interface CreateMemberInput {
   userId?: string | null;
   email?: string | null;
   /** Who is creating this member; recorded in the audit row (ROLE-03). */
-  actorUserId: string;
+  actor: AuditActor;
 }
 
 /**
@@ -36,7 +36,8 @@ export class MembersService {
 
   /**
    * Creates a member with a unique, immutable slug derived from the name (IA-01), and the matching
-   * `CREATE` audit row in the same transaction.
+   * `CREATE` audit row in the same transaction. The slug is written here and nowhere else; a later
+   * update path must leave it out of its DTO (ADR 0005 §12).
    *
    * Uniqueness is settled by the database, not by a prior lookup: a `SELECT` then `INSERT` would
    * let two concurrent requests pick the same slug. Each attempt takes the next suffix and retries
@@ -82,7 +83,7 @@ export class MembersService {
 
       await this.audit.record(
         {
-          actorUserId: input.actorUserId,
+          actor: input.actor,
           action: AuditAction.CREATE,
           entityType: AuditEntityType.MEMBER,
           entityId: member.id,
@@ -109,9 +110,15 @@ function isSlugConflict(error: unknown): boolean {
   ) {
     return false;
   }
-  // `target` is the column list on some drivers and the constraint name (`members_slug_key`) on
-  // others, so match on either shape.
-  const target = error.meta?.target;
-  const described = Array.isArray(target) ? target.join(',') : String(target);
+  // Prisma's own engine reports the violated constraint as `meta.target`; under a driver adapter
+  // (this project runs @prisma/adapter-pg) it arrives as `meta.driverAdapterError.cause.constraint`
+  // instead, as `{ fields: [...] }` or `{ index: 'members_slug_key' }`. Match on either.
+  const meta: Record<string, unknown> = error.meta ?? {};
+  const adapterError = meta.driverAdapterError as
+    { cause?: { constraint?: unknown } } | undefined;
+  const described = JSON.stringify([
+    meta.target,
+    adapterError?.cause?.constraint,
+  ]);
   return described.includes('slug');
 }

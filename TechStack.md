@@ -1662,6 +1662,8 @@ prisma
 
 Add authentication-related packages according to the final Supabase Auth integration approach.
 
+Selected (Phase 03, ADR 0005 §2): `jose`, which verifies Supabase access tokens against the project's published public keys. Backend only.
+
 ---
 
 # 51. Architecture Decision Summary

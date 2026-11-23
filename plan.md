@@ -18,7 +18,7 @@ Update only the **Status** column as work proceeds. `Complete` means the user ha
 | 00 | Project Foundation & Document Reconciliation | In progress |
 | 01 | Design System & App Shell | In progress |
 | 02 | Database Foundation | In progress |
-| 03 | Access Control & Auth Backend | Not started |
+| 03 | Access Control & Auth Backend | In progress |
 | 04 | Auth Frontend & Integration | Not started |
 | 05 | Dashboard Shell & Route Protection | Not started |
 | 06 | Admin Accounts & Role Assignment | Not started |
@@ -411,7 +411,7 @@ The phase gate is risk-based, not a blanket full-suite run. Targeted checks are 
 - **Testing tasks (Architecture §82 Authorization):** missing/invalid/expired token → 401; Member blocked from a guarded test route; Department Admin allowed in scope and denied outside it; Executive Admin cannot manage Super Admin; Super Admin allowed; JWT role claim ignored; slug uniqueness/suffix/immutability; audit rows appended and not modifiable through the service API; bootstrap script idempotent. The guarded test routes live in `backend/test/` only and are not shipped.
 - **Human visual review (user-run; no Claude screenshot capture/assessment):** N/A. Evidence: test output and Swagger rendering of `/me/session`.
 - **Acceptance criteria:** all above tests pass; no authorization decision depends on the frontend; `SessionDto` exposes no private fields.
-- **Files/modules affected:** `backend/src/{auth,access-control,audit,members(internal),common}`, `backend/prisma/seed`, `backend/scripts/`.
+- **Files/modules affected:** `backend/src/{auth,access-control,audit,members(internal),common}`, `backend/prisma/seed`, `backend/src/scripts/`.
 - **Must not touch:** `frontend/**`, DB schema (unless a defect is found; report it first).
 - **Completion gate:** NOT complete until all acceptance criteria and verification steps pass (PG).
 - **Next (not executed):** Phase 04.
