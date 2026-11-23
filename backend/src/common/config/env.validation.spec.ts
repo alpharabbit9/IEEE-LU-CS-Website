@@ -1,0 +1,95 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from '@jest/globals';
+import { validateEnv } from './env.validation.js';
+
+const VALID = {
+  FRONTEND_ORIGIN: 'http://localhost:3000',
+  DATABASE_URL: 'postgresql://user:secret@localhost:5432/db',
+  SUPABASE_URL: 'https://project-ref.supabase.co',
+};
+
+describe('validateEnv', () => {
+  it('accepts a minimal environment and applies defaults', () => {
+    const env = validateEnv(VALID);
+
+    expect(env).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 4000,
+      THROTTLE_TTL_MS: 60000,
+      THROTTLE_LIMIT: 100,
+      LOG_LEVEL: 'info',
+      FRONTEND_ORIGIN: 'http://localhost:3000',
+      SUPABASE_JWT_AUDIENCE: 'authenticated',
+    });
+  });
+
+  it('treats the HS256 shared secret as optional (ADR 0005 §1)', () => {
+    expect(validateEnv(VALID).SUPABASE_JWT_SECRET).toBeUndefined();
+    expect(
+      validateEnv({ ...VALID, SUPABASE_JWT_SECRET: 'shared' })
+        .SUPABASE_JWT_SECRET,
+    ).toBe('shared');
+  });
+
+  it('refuses to start without SUPABASE_URL, so no request could be authenticated', () => {
+    const { SUPABASE_URL: _omitted, ...withoutSupabase } = VALID;
+    expect(() => validateEnv(withoutSupabase)).toThrow(/SUPABASE_URL/);
+  });
+
+  it('converts numeric strings from the process environment', () => {
+    expect(
+      validateEnv({ ...VALID, PORT: '8080', THROTTLE_LIMIT: '5' }),
+    ).toMatchObject({
+      PORT: 8080,
+      THROTTLE_LIMIT: 5,
+    });
+  });
+
+  it('fails fast and names every missing required variable', () => {
+    expect(() => validateEnv({})).toThrow(
+      /FRONTEND_ORIGIN[\s\S]*DATABASE_URL|DATABASE_URL[\s\S]*FRONTEND_ORIGIN/,
+    );
+  });
+
+  it.each([
+    ['NODE_ENV', 'staging'],
+    ['PORT', '0'],
+    ['PORT', 'abc'],
+    ['FRONTEND_ORIGIN', 'http://localhost:3000/some/path'],
+    ['DATABASE_URL', 'mysql://localhost/db'],
+    ['SUPABASE_URL', 'https://project-ref.supabase.co/auth/v1'],
+    ['SUPABASE_URL', 'project-ref.supabase.co'],
+    ['SUPABASE_JWT_AUDIENCE', ''],
+    ['THROTTLE_LIMIT', '0'],
+    ['LOG_LEVEL', 'verbose'],
+  ])('rejects an invalid %s (%s)', (name, value) => {
+    expect(() => validateEnv({ ...VALID, [name]: value })).toThrow(
+      new RegExp(name),
+    );
+  });
+
+  it('never puts values in the error message, because they may be secrets', () => {
+    try {
+      validateEnv({
+        ...VALID,
+        DATABASE_URL: 'mysql://user:hunter2-secret@host/db',
+      });
+      throw new Error('expected validateEnv to throw');
+    } catch (error) {
+      expect((error as Error).message).toContain('DATABASE_URL');
+      expect((error as Error).message).not.toContain('hunter2-secret');
+    }
+  });
+
+  it('is fully documented in .env.example', () => {
+    const example = readFileSync(
+      path.join(process.cwd(), '.env.example'),
+      'utf8',
+    );
+
+    for (const name of Object.keys(validateEnv(VALID))) {
+      expect(example).toMatch(new RegExp(`^${name}=`, 'm'));
+    }
+  });
+});

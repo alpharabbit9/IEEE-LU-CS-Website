@@ -1,0 +1,47 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AccessControlModule } from './access-control/access-control.module.js';
+import { PermissionsGuard } from './access-control/permissions.guard.js';
+import { AuditModule } from './audit/audit.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
+import { configModuleOptions } from './common/config/config-options.js';
+import { EnvironmentVariables } from './common/config/env.validation.js';
+import { DatabaseModule } from './common/database/database.module.js';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { HealthModule } from './common/health/health.module.js';
+import { LoggingModule } from './common/logging/logging.module.js';
+import { MembersModule } from './members/members.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot(configModuleOptions),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) => [
+        {
+          ttl: config.get('THROTTLE_TTL_MS', { infer: true }),
+          limit: config.get('THROTTLE_LIMIT', { infer: true }),
+        },
+      ],
+    }),
+    LoggingModule,
+    DatabaseModule,
+    HealthModule,
+    AuthModule,
+    AccessControlModule,
+    AuditModule,
+    MembersModule,
+  ],
+  providers: [
+    // Order matters and is fixed here rather than left to module resolution: rate-limit before
+    // doing any work, authenticate before authorizing (Architecture.md §8 pipeline).
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: PermissionsGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
+})
+export class AppModule {}
