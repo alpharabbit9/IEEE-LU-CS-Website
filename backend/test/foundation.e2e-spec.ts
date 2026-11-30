@@ -10,7 +10,10 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import {
   CONTENT_DOMAINS,
+  DEFAULT_NAVIGATION,
+  DEFAULT_SETTINGS,
   MEMBERSHIP_STATUSES,
+  PERMISSIONS,
   ROLES,
   seed,
 } from '../prisma/seed.js';
@@ -22,7 +25,8 @@ import { createTestApp } from './helpers/create-test-app.js';
 const AUTH_USER_A = '11111111-1111-1111-1111-111111111111';
 const AUTH_USER_B = '22222222-2222-2222-2222-222222222222';
 
-// Only these ten tables may exist after the foundation migration (plus Prisma's own bookkeeping).
+// Only these tables may exist after the migrations (plus Prisma's own bookkeeping): the ten
+// foundation tables and Phase 08's settings and navigation (RD-03).
 const EXPECTED_TABLES = [
   'admin_scopes',
   'audit_logs',
@@ -30,9 +34,11 @@ const EXPECTED_TABLES = [
   'members',
   'membership_status_history',
   'membership_statuses',
+  'navigation_items',
   'permissions',
   'role_permissions',
   'roles',
+  'site_settings',
   'user_roles',
 ];
 
@@ -83,7 +89,7 @@ describe('Phase 02 database foundation', () => {
   });
 
   describe('migration', () => {
-    it('creates exactly the ten in-scope tables and nothing else', async () => {
+    it('creates exactly the in-scope tables and nothing else', async () => {
       const rows = await prisma.$queryRaw<{ tablename: string }[]>`
         SELECT tablename
         FROM pg_tables
@@ -107,27 +113,62 @@ describe('Phase 02 database foundation', () => {
   });
 
   describe('seed', () => {
-    it('is idempotent and seeds no permissions or members', async () => {
+    it('is idempotent and seeds no members', async () => {
       // beforeAll already seeded once; run twice more and confirm nothing duplicates.
       await seed(prisma);
       await seed(prisma);
 
-      const [roles, statuses, domains, permissions, members] =
-        await Promise.all([
-          prisma.role.count(),
-          prisma.membershipStatus.count(),
-          prisma.contentDomain.count(),
-          prisma.permission.count(),
-          prisma.member.count(),
-        ]);
+      const [
+        roles,
+        statuses,
+        domains,
+        permissions,
+        rolePermissions,
+        members,
+        settings,
+        navigationItems,
+      ] = await Promise.all([
+        prisma.role.count(),
+        prisma.membershipStatus.count(),
+        prisma.contentDomain.count(),
+        prisma.permission.count(),
+        prisma.rolePermission.count(),
+        prisma.member.count(),
+        prisma.siteSetting.count(),
+        prisma.navigationItem.count(),
+      ]);
 
-      expect({ roles, statuses, domains, permissions, members }).toEqual({
+      expect({
+        roles,
+        statuses,
+        domains,
+        permissions,
+        rolePermissions,
+        members,
+        settings,
+        navigationItems,
+      }).toEqual({
         roles: ROLES.length,
         statuses: MEMBERSHIP_STATUSES.length,
         domains: CONTENT_DOMAINS.length,
-        permissions: 0,
+        // Permissions arrive with the phase that guards an endpoint (RD-10): admin.manage, Phase 06.
+        permissions: PERMISSIONS.length,
+        rolePermissions: PERMISSIONS.reduce(
+          (total, permission) => total + permission.roles.length,
+          0,
+        ),
         members: 0,
+        settings: DEFAULT_SETTINGS.length,
+        navigationItems: DEFAULT_NAVIGATION.length,
       });
+    });
+
+    it('maps admin.manage to SUPER_ADMIN only (prd.md §3.4)', async () => {
+      const holders = await prisma.rolePermission.findMany({
+        where: { permission: { code: 'admin.manage' } },
+        select: { role: { select: { code: true } } },
+      });
+      expect(holders.map(({ role }) => role.code)).toEqual(['SUPER_ADMIN']);
     });
 
     it('seeds the documented role, status and domain codes', async () => {

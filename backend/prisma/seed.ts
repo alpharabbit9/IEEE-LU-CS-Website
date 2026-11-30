@@ -1,7 +1,7 @@
-// Deterministic, idempotent seed for the Phase 02 foundation (plan.md Phase 02, schema.md §7–8).
-// Seeds reference data only: the 4 roles, 4 membership statuses and 9 content domains. Permissions
-// and role→permission rows are seeded by the phase that introduces each guarded endpoint (RD-10);
-// no permissions and no members are seeded here. Re-running must be a no-op (upsert by `code`).
+// Deterministic, idempotent seed (plan.md Phase 02, schema.md §7–8). Seeds reference data only: the
+// 4 roles, 4 membership statuses, 9 content domains, and the permissions with their role mappings.
+// Each permission arrives with the phase that introduces its guarded endpoint (RD-10); no members
+// are seeded. Re-running must be a no-op (upsert by `code`, role mappings skip duplicates).
 //
 // Runnable: `npm run seed` compiles this file (and the generated client) with tsconfig.seed.json
 // and runs it, reading DATABASE_URL from the environment / backend/.env. The exported `seed()` is
@@ -108,10 +108,56 @@ export const CONTENT_DOMAINS = [
   },
 ] as const;
 
+/**
+ * Permissions and the roles that hold them, from the prd.md §3.4 matrix. There is no implicit Super
+ * Admin bypass, so SUPER_ADMIN is listed wherever it has access (ADR 0005 §5).
+ */
+export const PERMISSIONS = [
+  {
+    code: 'admin.manage',
+    description:
+      'Invite admins, assign and remove admin roles, and set Department Admin sections (Phase 06).',
+    roles: ['SUPER_ADMIN'],
+  },
+  {
+    code: 'audit.read',
+    description:
+      'Read the audit log of administrative changes (Phase 07, ADM-06).',
+    roles: ['EXECUTIVE_ADMIN', 'SUPER_ADMIN'],
+  },
+  {
+    code: 'settings.manage',
+    description:
+      'Edit website settings and header/footer navigation (Phase 08, ADM-07).',
+    roles: ['SUPER_ADMIN'],
+  },
+] as const;
+
+/**
+ * Settings created when missing and never overwritten, so a value a Super Admin edited survives
+ * every later seed run (plan.md Phase 08).
+ */
+export const DEFAULT_SETTINGS = [
+  {
+    key: 'chapter.name',
+    value: 'IEEE Computer Society Leading University Student Branch Chapter',
+    description: 'Chapter name shown in the header, footer and page titles.',
+  },
+] as const;
+
+/**
+ * Navigation links to pages that exist. Each later phase adds its own page's item here (RD-11).
+ * Created when no item with that location and URL exists; never moved or relabelled afterwards.
+ */
+export const DEFAULT_NAVIGATION = [
+  { location: 'HEADER', label: 'Home', url: '/' },
+] as const;
+
 export interface SeedCounts {
   roles: number;
   statuses: number;
   domains: number;
+  permissions: number;
 }
 
 /**
@@ -170,11 +216,73 @@ export async function seed(prisma: PrismaClient): Promise<SeedCounts> {
     ),
   );
 
+  await seedPermissions(prisma);
+  await seedSiteDefaults(prisma);
+
   return {
     roles: ROLES.length,
     statuses: MEMBERSHIP_STATUSES.length,
     domains: CONTENT_DOMAINS.length,
+    permissions: PERMISSIONS.length,
   };
+}
+
+/**
+ * Upserts each permission, then adds any missing role mapping. Existing mappings are kept. Exported
+ * for integration suites that empty the permission tables and need only these rows back.
+ */
+export async function seedPermissions(prisma: PrismaClient): Promise<void> {
+  const roleIds = new Map(
+    (await prisma.role.findMany({ select: { id: true, code: true } })).map(
+      ({ id, code }) => [code, id],
+    ),
+  );
+
+  for (const permission of PERMISSIONS) {
+    const { id: permissionId } = await prisma.permission.upsert({
+      where: { code: permission.code },
+      update: { description: permission.description },
+      create: { code: permission.code, description: permission.description },
+      select: { id: true },
+    });
+    await prisma.rolePermission.createMany({
+      data: permission.roles.map((roleCode) => {
+        const roleId = roleIds.get(roleCode);
+        if (!roleId) throw new Error(`Seed role ${roleCode} is missing.`);
+        return { roleId, permissionId };
+      }),
+      skipDuplicates: true,
+    });
+  }
+}
+
+/** Creates the default settings and navigation items that are missing; edits are never undone. */
+export async function seedSiteDefaults(prisma: PrismaClient): Promise<void> {
+  for (const setting of DEFAULT_SETTINGS) {
+    await prisma.siteSetting.upsert({
+      where: { key: setting.key },
+      update: {},
+      create: setting,
+    });
+  }
+
+  for (const item of DEFAULT_NAVIGATION) {
+    const existing = await prisma.navigationItem.findFirst({
+      where: { location: item.location, url: item.url },
+      select: { id: true },
+    });
+    if (existing) continue;
+    const { _max } = await prisma.navigationItem.aggregate({
+      where: { location: item.location, parentId: null },
+      _max: { displayOrder: true },
+    });
+    await prisma.navigationItem.create({
+      data: {
+        ...item,
+        displayOrder: _max.displayOrder === null ? 0 : _max.displayOrder + 1,
+      },
+    });
+  }
 }
 
 async function main(): Promise<void> {
@@ -191,7 +299,7 @@ async function main(): Promise<void> {
     const counts = await seed(prisma);
     process.stdout.write(
       `Seed complete: ${counts.roles} roles, ${counts.statuses} membership statuses, ` +
-        `${counts.domains} content domains.\n`,
+        `${counts.domains} content domains, ${counts.permissions} permissions.\n`,
     );
   } finally {
     await prisma.$disconnect();

@@ -10,6 +10,13 @@ const logger = new Logger('Database');
 const CONNECTION_TIMEOUT_MS = 5_000;
 const TRANSACTION_START_MARGIN_MS = 5_000;
 
+/**
+ * For transactions of a dozen or more sequential statements (account provisioning, role changes
+ * that also lock and audit). Prisma's 5 s default leaves too little room at remote-database round
+ * trips of 100–300 ms, plus any wait on a lock. Pass it as `{ timeout }` to `$transaction`.
+ */
+export const MULTI_STEP_TRANSACTION_TIMEOUT_MS = 15_000;
+
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService<EnvironmentVariables, true>) {

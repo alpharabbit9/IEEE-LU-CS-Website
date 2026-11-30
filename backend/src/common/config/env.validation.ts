@@ -76,6 +76,14 @@ export class EnvironmentVariables {
   @IsString()
   @MinLength(1)
   SUPABASE_JWT_AUDIENCE!: string;
+
+  /**
+   * Supabase service-role (secret) key. Required: member sign-up creates the auth user through the
+   * Admin API (ADR 0006 §4). Backend only; it must never reach the browser.
+   */
+  @IsString()
+  @MinLength(1)
+  SUPABASE_SERVICE_ROLE_KEY!: string;
 }
 
 const DEFAULTS = {

@@ -25,6 +25,13 @@ export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 export const AuditEntityType = {
   MEMBER: 'member',
   USER_ROLE: 'user_role',
+  /** A Department Admin's set of content domains; entity id = the auth user id (ADR 0008 §8). */
+  ADMIN_SCOPES: 'admin_scopes',
+  /** Entity id = the setting key, e.g. `chapter.email` (ADR 0010 §4). */
+  SITE_SETTING: 'site_setting',
+  NAVIGATION_ITEM: 'navigation_item',
+  /** One sibling group's order; entity id = `<LOCATION>` or `<LOCATION>/<parent id>`. */
+  NAVIGATION_ORDER: 'navigation_order',
 } as const;
 
 export type AuditEntityType =
@@ -36,6 +43,7 @@ export type AuditEntityType =
  */
 export const AuditSystemSource = {
   BOOTSTRAP_SUPER_ADMIN: 'bootstrap-super-admin',
+  ROSTER_IMPORT: 'roster-import',
 } as const;
 
 export type AuditSystemSource =

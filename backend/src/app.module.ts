@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccessControlModule } from './access-control/access-control.module.js';
 import { PermissionsGuard } from './access-control/permissions.guard.js';
 import { AuditModule } from './audit/audit.module.js';
+import { AuditLogsModule } from './audit/viewer/audit-logs.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { configModuleOptions } from './common/config/config-options.js';
@@ -14,6 +15,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { HealthModule } from './common/health/health.module.js';
 import { LoggingModule } from './common/logging/logging.module.js';
 import { MembersModule } from './members/members.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -33,7 +35,9 @@ import { MembersModule } from './members/members.module.js';
     AuthModule,
     AccessControlModule,
     AuditModule,
+    AuditLogsModule,
     MembersModule,
+    SettingsModule,
   ],
   providers: [
     // Order matters and is fixed here rather than left to module resolution: rate-limit before

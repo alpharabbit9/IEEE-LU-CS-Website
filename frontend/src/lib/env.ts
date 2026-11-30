@@ -1,27 +1,37 @@
 import { z } from 'zod';
 
-/**
- * Server-side environment, validated once. Only genuinely browser-safe values may ever use the
- * NEXT_PUBLIC_ prefix; nothing needs it yet. Document every variable in `.env.example`.
- */
-const serverEnvSchema = z.object({
-  // Origin of the NestJS API. The browser never calls it directly; it goes through the Next proxy.
-  API_BASE_URL: z
+const origin = (name: string, example: string) =>
+  z
     .url({
       protocol: /^https?$/,
-      message: 'API_BASE_URL must be an http(s) URL',
+      message: `${name} must be an http(s) URL`,
     })
     .refine(
       (value) => {
         const url = new URL(value);
         return url.pathname === '/' && !url.search && !url.hash;
       },
-      {
-        message:
-          'API_BASE_URL must be an origin such as http://localhost:4000 (no path)',
-      },
+      { message: `${name} must be an origin such as ${example} (no path)` },
     )
-    .transform((value) => new URL(value).origin),
+    .transform((value) => new URL(value).origin);
+
+/**
+ * Server-side environment, validated once. Document every variable in `.env.example`.
+ *
+ * The two Supabase values are browser-safe by Supabase's design (hence the NEXT_PUBLIC_ names the
+ * plan uses), but this app reads them on the server only: there is no browser Supabase client, so
+ * no session token is ever reachable from page JavaScript (RD-06, ADR 0006 §8).
+ */
+const serverEnvSchema = z.object({
+  // Origin of the NestJS API. The browser never calls it directly; it goes through the Next proxy.
+  API_BASE_URL: origin('API_BASE_URL', 'http://localhost:4000'),
+  NEXT_PUBLIC_SUPABASE_URL: origin(
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'https://abcdefgh.supabase.co',
+  ),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z
+    .string({ message: 'NEXT_PUBLIC_SUPABASE_ANON_KEY must be set' })
+    .min(1, { message: 'NEXT_PUBLIC_SUPABASE_ANON_KEY must be set' }),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

@@ -19,12 +19,12 @@ Update only the **Status** column as work proceeds. `Complete` means the user ha
 | 01 | Design System & App Shell | In progress |
 | 02 | Database Foundation | In progress |
 | 03 | Access Control & Auth Backend | In progress |
-| 04 | Auth Frontend & Integration | Not started |
-| 05 | Dashboard Shell & Route Protection | Not started |
-| 06 | Admin Accounts & Role Assignment | Not started |
-| 07 | Audit Log Viewer | Not started |
-| 08 | Site Settings & Navigation — Backend | Not started |
-| 09 | Site Settings & Navigation — Dashboard, Header & Footer | Not started |
+| 04 | Auth Frontend & Integration | In progress |
+| 05 | Dashboard Shell & Route Protection | In progress |
+| 06 | Admin Accounts & Role Assignment | In progress |
+| 07 | Audit Log Viewer | In progress |
+| 08 | Site Settings & Navigation — Backend | In progress |
+| 09 | Site Settings & Navigation — Dashboard, Header & Footer | In progress |
 | 10 | About Page | Not started |
 | 11 | Sponsors & Collaborations — Backend & Storage Foundation | Not started |
 | 12 | Sponsors & Collaborations — Frontend | Not started |

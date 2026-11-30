@@ -37,7 +37,9 @@ model Member {
   university             String?
   department             String?
   batch                  String?
-  joiningDate            DateTime? @map("joining_date") @db.Date
+  /// Class section within the batch, given at sign-up (ADR 0006 §5).
+  section                String?
+  joiningDate           DateTime? @map("joining_date") @db.Date
   membershipStatusId     String    @map("membership_status_id") @db.Uuid
   alumniSince            DateTime? @map("alumni_since") @db.Date
   ieeeMembershipStatus   String?   @map("ieee_membership_status")
@@ -199,4 +201,55 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Site settings & navigation (schema.md §24–25; Phase 08, ADR 0010). Configuration, not history:
+// edits and deletions are audited instead of soft-deleted.
+// ----------------------------------------------------------------------------------------------
+
+/// One row per configured key. Only keys in the backend settings registry may be written, each with
+/// its own validator; secrets are never stored here (schema.md §24). `updated_by` is the acting
+/// Supabase auth UUID (no FK, RD-04).
+model SiteSetting {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
+
+enum NavigationLocation {
+  HEADER
+  FOOTER
+
+  @@map("navigation_location")
+}
+
+/// Header and footer links as data (FOOT-01, ADM-07). At most two levels: a top-level item may hold
+/// children; a child never does. `url` is NULL only on a top-level heading (ADR 0010 §2, NC-14),
+/// enforced by a CHECK in the migration. `required_permission` is a `permissions.code`, checked by the
+/// service, and hides the item from callers without it (ADM-04).
+model NavigationItem {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  location           NavigationLocation
+  label              String
+  url                String?
+  parentId           String?            @map("parent_id") @db.Uuid
+  displayOrder       Int                @default(0) @map("display_order")
+  isVisible          Boolean            @default(true) @map("is_visible")
+  requiredPermission String?            @map("required_permission")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent   NavigationItem?  @relation("NavigationItemChildren", fields: [parentId], references: [id], onDelete: Restrict)
+  children NavigationItem[] @relation("NavigationItemChildren")
+
+  @@index([location, parentId, displayOrder])
+  @@index([parentId])
+  @@map("navigation_items")
 }

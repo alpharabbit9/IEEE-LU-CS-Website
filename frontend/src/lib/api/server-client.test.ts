@@ -1,7 +1,8 @@
 /**
  * @jest-environment node
  */
-import { apiGet, ApiError } from './server-client';
+import { ApiError } from './api-error';
+import { apiGet, apiRequest } from './server-client';
 
 function respond(status: number, body: string) {
   return jest
@@ -9,9 +10,11 @@ function respond(status: number, body: string) {
     .mockResolvedValue(new Response(body, { status }));
 }
 
-describe('apiGet', () => {
+describe('server API client', () => {
   beforeAll(() => {
     process.env.API_BASE_URL = 'http://localhost:4000';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://project-ref.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   });
 
   afterEach(() => {
@@ -27,22 +30,52 @@ describe('apiGet', () => {
     });
     expect(fetchSpy).toHaveBeenCalledWith(
       'http://localhost:4000/api/v1/health',
-      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }),
     );
   });
 
-  it('throws an ApiError carrying the status and the error envelope', async () => {
-    const envelope = {
-      statusCode: 503,
-      code: 'INTERNAL_ERROR',
-      message: 'nope',
-    };
-    respond(503, JSON.stringify(envelope));
+  it('sends a JSON body and the bearer token when given', async () => {
+    const fetchSpy = respond(201, JSON.stringify({ slug: 'jane-doe' }));
 
-    await expect(apiGet('/health')).rejects.toMatchObject({
-      name: 'ApiError',
-      status: 503,
+    await apiRequest('/accounts', {
+      method: 'POST',
+      body: { a: 1 },
+      accessToken: 'token-123',
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://localhost:4000/api/v1/accounts',
+      expect.objectContaining({
+        method: 'POST',
+        body: '{"a":1}',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer token-123',
+        },
+      }),
+    );
+  });
+
+  it('throws an ApiError carrying the status, the envelope and its code', async () => {
+    const envelope = {
+      statusCode: 422,
+      code: 'INVALID_IEEE_ID',
+      message: 'nope',
+      requestId: null,
+    };
+    respond(422, JSON.stringify(envelope));
+
+    const failure = await apiGet('/health').catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({
+      status: 422,
       body: envelope,
+      code: 'INVALID_IEEE_ID',
     });
   });
 
@@ -52,6 +85,6 @@ describe('apiGet', () => {
     const failure = await apiGet('/health').catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(ApiError);
-    expect(failure).toMatchObject({ status: 502, body: null });
+    expect(failure).toMatchObject({ status: 502, body: null, code: undefined });
   });
 });

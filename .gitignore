@@ -13,6 +13,9 @@ next-env.d.ts
 # generated Prisma client (rebuilt by `prisma generate`)
 backend/src/generated/
 
+# the club roster holds real names and IEEE IDs: imported locally, never committed (ADR 0006 §6)
+backend/ieee_members.json
+
 # environment files: real values stay local, only .env.example is committed
 .env
 .env.*

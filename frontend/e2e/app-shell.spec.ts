@@ -5,7 +5,6 @@ import { captureMatrix, VIEWPORTS } from './helpers/capture';
 // Colours as the browser reports them (design.md §2.3).
 const BG_PAGE_LIGHT = 'rgb(247, 234, 226)'; // #F7EAE2
 const TEXT_PRIMARY_LIGHT = 'rgb(22, 19, 22)'; // #161316
-const TEXT_SECONDARY_LIGHT = 'rgb(69, 48, 39)'; // #453027
 const SURFACE_INVERSE = 'rgb(22, 19, 22)'; // #161316
 const TEXT_INVERSE = 'rgb(247, 234, 226)'; // #F7EAE2
 const BG_PAGE_DARK = 'rgb(69, 48, 39)'; // #453027
@@ -40,8 +39,9 @@ test('the design tokens reach the rendered page', async ({ page }) => {
       },
       header: computed('header').backgroundColor,
       footer: {
-        color: computed('footer p').color,
-        fontSize: computed('footer p').fontSize,
+        baseRow: computed('footer .inverse-surface').backgroundColor,
+        color: computed('footer .inverse-surface p').color,
+        fontSize: computed('footer .inverse-surface p').fontSize,
         borderTop: computed('footer').borderTopColor,
       },
     };
@@ -52,7 +52,9 @@ test('the design tokens reach the rendered page', async ({ page }) => {
   expect(styles.body.color).toBe(TEXT_PRIMARY_LIGHT);
   expect(styles.body.fontSize).toBe('16px'); // Body
   expect(styles.header).toBe(SURFACE_INVERSE);
-  expect(styles.footer.color).toBe(TEXT_SECONDARY_LIGHT);
+  // Phase 09: the footer base row carries the white-lettered logo, so it is a near-black bar too.
+  expect(styles.footer.baseRow).toBe(SURFACE_INVERSE);
+  expect(styles.footer.color).toBe(TEXT_INVERSE);
   expect(styles.footer.fontSize).toBe('14px'); // Small
   expect(styles.footer.borderTop).toBe('rgb(227, 210, 198)'); // border #E3D2C6
 });
@@ -166,8 +168,9 @@ test('the header shows the logo on a near-black bar and nothing overflows', asyn
   page,
 }) => {
   await page.goto('/');
-  const logo = page.getByRole('img', {
-    name: 'IEEE Computer Society Leading University Student Branch Chapter',
+  // Since Phase 09 the footer shows the logo too; this test is about the header's.
+  const logo = page.getByRole('banner').getByRole('img', {
+    name: 'IEEE Computer Society Leading University Student Branch Chapter — home',
   });
 
   await expect(logo).toBeVisible();

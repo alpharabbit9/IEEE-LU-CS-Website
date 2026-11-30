@@ -8,6 +8,7 @@ const VALID = {
   FRONTEND_ORIGIN: 'http://localhost:3000',
   DATABASE_URL: 'postgresql://user:secret@localhost:5432/db',
   SUPABASE_URL: 'https://project-ref.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
 };
 
 describe('validateEnv', () => {
@@ -47,8 +48,18 @@ describe('validateEnv', () => {
         ...example,
         DATABASE_URL: VALID.DATABASE_URL,
         SUPABASE_URL: VALID.SUPABASE_URL,
+        SUPABASE_SERVICE_ROLE_KEY: VALID.SUPABASE_SERVICE_ROLE_KEY,
       }),
     ).not.toThrow();
+  });
+
+  it('refuses to start without SUPABASE_SERVICE_ROLE_KEY, so sign-up could not create accounts', () => {
+    expect(() =>
+      validateEnv({ ...VALID, SUPABASE_SERVICE_ROLE_KEY: undefined }),
+    ).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(() =>
+      validateEnv({ ...VALID, SUPABASE_SERVICE_ROLE_KEY: '' }),
+    ).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
   });
 
   it('refuses to start without SUPABASE_URL, so no request could be authenticated', () => {

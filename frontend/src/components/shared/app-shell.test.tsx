@@ -1,13 +1,23 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CHAPTER_NAME } from '@/lib/site';
 import { AppShell } from './app-shell';
 
-function renderShell() {
+// The Profile menu's logout is a Server Action and its name comes from the API; the shell tests
+// need neither, only the menu's presence.
+jest.mock('@/features/auth/actions/sign-out', () => ({ signOut: jest.fn() }));
+jest.mock('@/features/auth/hooks/use-session', () => ({
+  useSession: () => ({ isPending: true, data: undefined }),
+}));
+
+function renderShell(signedIn = false) {
   return render(
-    <AppShell>
-      <button type="button">Page control</button>
-    </AppShell>,
+    <QueryClientProvider client={new QueryClient()}>
+      <AppShell signedIn={signedIn}>
+        <button type="button">Page control</button>
+      </AppShell>
+    </QueryClientProvider>,
   );
 }
 
@@ -26,13 +36,19 @@ describe('AppShell', () => {
     );
   });
 
-  it('has no other focusable element before the page content', async () => {
+  it('reaches the home logo and the header control after the skip link, then the page content', async () => {
     const user = userEvent.setup();
     renderShell();
 
     await user.tab();
     await user.tab();
+    expect(
+      screen.getByRole('link', { name: `${CHAPTER_NAME} — home` }),
+    ).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveFocus();
 
+    await user.tab();
     expect(screen.getByRole('button', { name: 'Page control' })).toHaveFocus();
   });
 
@@ -44,14 +60,33 @@ describe('AppShell', () => {
     expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   });
 
-  it('shows the chapter logo with a text alternative and no links in the header', () => {
-    renderShell();
+  it('shows the home logo and only a Login link in the header when signed out and without menu items', () => {
+    renderShell(false);
 
     const header = screen.getByRole('banner');
     expect(
-      within(header).getByRole('img', { name: CHAPTER_NAME }),
+      within(header).getByRole('img', { name: `${CHAPTER_NAME} — home` }),
     ).toBeInTheDocument();
-    expect(within(header).queryAllByRole('link')).toHaveLength(0);
+    const links = within(header).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      '/login',
+    ]);
+    expect(
+      within(header).queryByRole('button', { name: /profile/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the Profile menu instead of Login when signed in', () => {
+    renderShell(true);
+
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).getByRole('button', { name: /profile/i }),
+    ).toHaveAttribute('aria-haspopup', 'menu');
+    expect(
+      within(header).queryByRole('link', { name: 'Login' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the copyright line from the chapter name and no links in the footer', () => {

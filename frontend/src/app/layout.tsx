@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/shared/app-shell';
+import { QueryProvider } from '@/components/shared/query-provider';
+import { getSiteChrome } from '@/features/settings/public-site';
+import { getSignedInUserId } from '@/lib/auth/session';
 import { generalSans } from '@/lib/fonts';
 import './globals.css';
 
@@ -13,11 +16,22 @@ export const metadata: Metadata = {
   icons: { icon: 'data:,' },
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // The header needs to know whether to show Login or Profile, so every page reads the session.
+  const userId = await getSignedInUserId();
+  // Header and footer come from settings and navigation (FOOT-01), cached and shared by everyone.
+  const chrome = await getSiteChrome();
+
   return (
     <html lang="en" className={generalSans.variable}>
       <body>
-        <AppShell>{children}</AppShell>
+        {/* Keyed by user: signing in, out or as someone else starts an empty query cache, so no
+            cached data of one session survives into the next. */}
+        <QueryProvider key={userId ?? 'signed-out'}>
+          <AppShell signedIn={userId !== null} chrome={chrome}>
+            {children}
+          </AppShell>
+        </QueryProvider>
       </body>
     </html>
   );

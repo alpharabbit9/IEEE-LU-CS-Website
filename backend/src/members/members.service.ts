@@ -19,8 +19,14 @@ export interface CreateMemberInput {
   /** Supabase auth user id, when the person already has an account. */
   userId?: string | null;
   email?: string | null;
+  /** Stored as given; the roster import passes it already normalised (ADR 0006 §2). */
+  ieeeId?: string | null;
   /** Who is creating this member; recorded in the audit row (ROLE-03). */
   actor: AuditActor;
+  /** Names the flow in the `CREATE` audit row, for example `admin-invite` (ADR 0008 §6). */
+  via?: string;
+  /** Reason on the initial status-history row, written when a person creates the member. */
+  statusReason?: string;
 }
 
 /**
@@ -36,24 +42,35 @@ export class MembersService {
 
   /**
    * Creates a member with a unique, immutable slug derived from the name (IA-01), and the matching
-   * `CREATE` audit row in the same transaction. The slug is written here and nowhere else; a later
-   * update path must leave it out of its DTO (ADR 0005 §12).
+   * `CREATE` audit row. The slug is written here and nowhere else; a later update path must leave
+   * it out of its DTO (ADR 0005 §12).
    *
    * Uniqueness is settled by the database, not by a prior lookup: a `SELECT` then `INSERT` would
    * let two concurrent requests pick the same slug. Each attempt takes the next suffix and retries
    * only when the unique index actually rejects the slug.
+   *
+   * When a person (not a system operation) creates the member, the initial status is also written
+   * to `membership_status_history`, whose `changed_by` must name someone (schema.md §7.3).
+   *
+   * @param tx joins the caller's transaction (ADR 0008 §6): each attempt then runs inside a
+   *   savepoint, so a collision does not abort that transaction. Without it, each attempt is a
+   *   short transaction of its own, which keeps the wait behind a concurrent insert of the same
+   *   slug short.
    */
-  async createMember(input: CreateMemberInput): Promise<Member> {
-    const status = await this.prisma.membershipStatus.findUniqueOrThrow({
-      where: { code: input.membershipStatusCode },
-      select: { id: true },
-    });
+  async createMember(
+    input: CreateMemberInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Member> {
     const base = slugifyName(input.fullName);
 
     for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt++) {
       const slug = slugCandidate(base, attempt);
       try {
-        return await this.insert(slug, status.id, input);
+        return tx
+          ? await withSlugSavepoint(tx, () => this.insert(tx, slug, input))
+          : await this.prisma.$transaction((own) =>
+              this.insert(own, slug, input),
+            );
       } catch (error) {
         if (isSlugConflict(error)) continue;
         throw error;
@@ -65,40 +82,74 @@ export class MembersService {
     );
   }
 
-  private insert(
+  private async insert(
+    tx: Prisma.TransactionClient,
     slug: string,
-    membershipStatusId: string,
     input: CreateMemberInput,
   ): Promise<Member> {
-    return this.prisma.$transaction(async (tx) => {
-      const member = await tx.member.create({
+    const status = await tx.membershipStatus.findUniqueOrThrow({
+      where: { code: input.membershipStatusCode },
+      select: { id: true },
+    });
+    const member = await tx.member.create({
+      data: {
+        slug,
+        fullName: input.fullName,
+        userId: input.userId ?? null,
+        email: input.email ?? null,
+        ieeeId: input.ieeeId ?? null,
+        membershipStatusId: status.id,
+      },
+    });
+
+    if ('userId' in input.actor) {
+      await tx.membershipStatusHistory.create({
         data: {
-          slug,
-          fullName: input.fullName,
-          userId: input.userId ?? null,
-          email: input.email ?? null,
-          membershipStatusId,
+          memberId: member.id,
+          fromStatusId: null,
+          toStatusId: status.id,
+          changedBy: input.actor.userId,
+          reason: input.statusReason ?? null,
         },
       });
+    }
 
-      await this.audit.record(
-        {
-          actor: input.actor,
-          action: AuditAction.CREATE,
-          entityType: AuditEntityType.MEMBER,
-          entityId: member.id,
-          // Private columns are deliberately not copied into the audit payload.
-          after: {
-            slug: member.slug,
-            fullName: member.fullName,
-            membershipStatus: input.membershipStatusCode,
-          },
+    await this.audit.record(
+      {
+        actor: input.actor,
+        action: AuditAction.CREATE,
+        entityType: AuditEntityType.MEMBER,
+        entityId: member.id,
+        // Private columns are deliberately not copied into the audit payload.
+        after: {
+          slug: member.slug,
+          fullName: member.fullName,
+          membershipStatus: input.membershipStatusCode,
+          ...(input.via ? { via: input.via } : {}),
         },
-        tx,
-      );
+      },
+      tx,
+    );
+    return member;
+  }
+}
 
-      return member;
+/** Runs one slug attempt so that its failure rolls back only the attempt, not the transaction. */
+async function withSlugSavepoint<T>(
+  tx: Prisma.TransactionClient,
+  attempt: () => Promise<T>,
+): Promise<T> {
+  await tx.$executeRaw`SAVEPOINT member_slug`;
+  try {
+    const result = await attempt();
+    await tx.$executeRaw`RELEASE SAVEPOINT member_slug`;
+    return result;
+  } catch (error) {
+    // If even the rollback fails the transaction is unusable; surface the original cause.
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT member_slug`.catch(() => {
+      throw error;
     });
+    throw error;
   }
 }
 

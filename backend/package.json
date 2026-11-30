@@ -21,7 +21,8 @@
     "prisma:validate": "prisma validate",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsc -p tsconfig.seed.json && node dist-seed/prisma/seed.js",
-    "bootstrap:super-admin": "node dist/scripts/bootstrap-super-admin.js"
+    "bootstrap:super-admin": "node dist/scripts/bootstrap-super-admin.js",
+    "roster:import": "node dist/scripts/import-roster.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.1.1",
@@ -32,6 +33,7 @@
     "@nestjs/throttler": "^6.7.1",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
+    "@supabase/supabase-js": "^2.119.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "helmet": "^8.3.0",

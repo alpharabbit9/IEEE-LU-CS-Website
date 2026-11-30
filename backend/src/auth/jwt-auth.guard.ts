@@ -6,7 +6,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { UnauthenticatedException } from '../common/errors/app-exceptions.js';
-import { IS_PUBLIC_KEY } from './decorators/public.decorator.js';
+import {
+  IDENTIFY_IF_SIGNED_IN_KEY,
+  IS_PUBLIC_KEY,
+} from './decorators/public.decorator.js';
 import { JwtVerifierService } from './jwt-verifier.service.js';
 import { PrincipalService } from './principal.service.js';
 
@@ -30,10 +33,18 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-
     const request = context.switchToHttp().getRequest<Request>();
     const token = BEARER_PREFIX.exec(request.headers.authorization ?? '')?.[1];
+
+    if (isPublic) {
+      const identify = this.reflector.getAllAndOverride<boolean>(
+        IDENTIFY_IF_SIGNED_IN_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (identify && token) await this.identifyQuietly(request, token);
+      return true;
+    }
+
     if (!token) {
       throw new UnauthenticatedException(
         'An Authorization: Bearer token is required.',
@@ -43,5 +54,15 @@ export class JwtAuthGuard implements CanActivate {
     const userId = await this.verifier.verify(token);
     request.principal = await this.principals.resolve(userId);
     return true;
+  }
+
+  /** `@IdentifyIfSignedIn()`: any failure leaves the caller anonymous. */
+  private async identifyQuietly(request: Request, token: string) {
+    try {
+      const userId = await this.verifier.verify(token);
+      request.principal = await this.principals.resolve(userId);
+    } catch {
+      request.principal = undefined;
+    }
   }
 }

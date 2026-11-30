@@ -96,6 +96,8 @@ export async function grantPermission(
 
 /** Everything a test may write. The seeded reference tables are left intact. */
 export const MUTABLE_TABLES = [
+  'navigation_items',
+  'site_settings',
   'audit_logs',
   'membership_status_history',
   'role_permissions',
