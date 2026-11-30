@@ -1,0 +1,2 @@
+# Windows development, Linux CI: keep repository text files LF so Prettier and diffs agree everywhere.
+* text=auto eol=lf

@@ -1,0 +1,53 @@
+/* Global styles. Every value is a token from tokens.css. */
+
+:root {
+  /* §10 Focus ring colour: text-primary, mode-aware. inverse-surface overrides it (theme.css). */
+  --focus-ring-color: var(--text-primary);
+}
+
+@layer base {
+  /* Tailwind's default border colour is currentColor; design.md §2.3 says dividers use `border`. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--bg-page);
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
+    font-weight: var(--type-body-weight);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/*
+ * §10 Focus ring: 2px solid, 2px offset, on every interactive element, never removed. This rule is
+ * deliberately outside any @layer so that no utility (such as outline-none) can switch it off.
+ */
+:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/*
+ * §8 prefers-reduced-motion: no slide or scale transitions and no running animation. Animation
+ * and transition durations collapse to (almost) zero; components that need an opacity-only
+ * fallback add it themselves. Outside any layer and !important so it always wins.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

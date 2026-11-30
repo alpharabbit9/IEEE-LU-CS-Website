@@ -3,9 +3,9 @@
 
 | Field | Value |
 |---|---|
-| Document version | v0.3 (draft) |
+| Document version | v0.4 (draft) |
 | Companion doc | ieee-cs-lusb-website-prd.md |
-| Status | Colors and typography locked; homepage structure patterns added (§13) |
+| Status | Colors and typography locked; homepage structure patterns added (§13); v0.4 contrast corrections approved 2026-10-02 (§2, §9, §10) |
 
 ---
 
@@ -28,6 +28,8 @@ This is the single source of truth for visual tokens and component rules (see PR
 
 Source palette (supplied directly): orange `#FF6D29` · dark brown `#453027` · near-black `#161316` · gray `#BABABA` · white `#FFFFFF`. There is only one brand hue now (orange) rather than the earlier orange-plus-blue pair, so a couple of status roles below intentionally share `primary-500` across screens that never appear side by side.
 
+**Revision note (v0.4, approved by the user 2026-10-02):** measuring every documented pair showed several below their own §10 targets. Only lightness was changed (hue kept): `primary-700`, light `success-500`, `warning-500`, `neutral-500` and `text-muted`, dark `danger-500`, `text-muted` and `text-secondary`. Two tokens were added: `border-strong` for form-field outlines and `surface-inverse` for the near-black bar behind the logo. Ratios are in §10; the reasoning is in `docs/decisions/0003-phase-01-design-system.md`.
+
 ### 2.1 Brand
 
 | Token | Value | Use |
@@ -35,16 +37,16 @@ Source palette (supplied directly): orange `#FF6D29` · dark brown `#453027` · 
 | `primary-50` | `#FFE7D9` | Subtle tinted backgrounds (selected nav item, highlighted row) |
 | `primary-500` | `#FF6D29` | Default — buttons, links, active states, "Upcoming" indicators. **Text sitting on this fill uses `text-on-primary` below, not `text-inverse`** — white fails contrast here (~2.8:1). |
 | `primary-600` | `#E85A1C` | Hover |
-| `primary-700` | `#C24515` | Active / pressed |
+| `primary-700` | `#D6572B` | Active / pressed (still darker than hover; lightened in v0.4 so the ink label keeps 4.5:1) |
 
 ### 2.2 Semantic
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `success-50` / `success-500` | `#E8F3EA` / `#3F7D4A` | `#1C2A1E` / `#7FC08C` | Open registration, Active member, Ongoing event |
-| `warning-50` / `warning-500` | `#FBF3E1` / `#C79A2E` | `#2B2415` / `#E6C05C` | Full capacity, Coming soon, Applicant |
-| `danger-50` / `danger-500` | `#FBEAEA` / `#B23A3A` | `#2B1A1A` / `#E38686` | Closed, revoked certificate, form errors |
-| `neutral-500` | `#707070` | `#BABABA` | Completed event, Inactive, disabled. Darkened from the reference gray in light mode — see §10. |
+| `success-50` / `success-500` | `#E8F3EA` / `#387644` | `#1C2A1E` / `#7FC08C` | Open registration, Active member, Ongoing event |
+| `warning-50` / `warning-500` | `#FBF3E1` / `#876404` | `#2B2415` / `#E6C05C` | Full capacity, Coming soon, Applicant |
+| `danger-50` / `danger-500` | `#FBEAEA` / `#B23A3A` | `#2B1A1A` / `#FE9F9E` | Closed, revoked certificate, form errors |
+| `neutral-500` | `#696969` | `#BABABA` | Completed event, Inactive, disabled. Darkened from the reference gray in light mode — see §10. |
 
 ### 2.3 Surfaces & text
 
@@ -52,10 +54,12 @@ Source palette (supplied directly): orange `#FF6D29` · dark brown `#453027` · 
 |---|---|---|---|
 | `bg-page` | `#F7EAE2` (tender rose gold) | `#453027` (cocoa brown) | Page background |
 | `surface-card` | `#FFFFFF` | `#5A4436` | Cards, panels, modals |
-| `border` | `#E3D2C6` | `#6B5342` | Dividers, card borders, input outlines |
+| `surface-inverse` | `#161316` | `#161316` | Near-black fill: the header bar behind the logo (whose lettering is white), ink chips. Text on it uses `text-inverse`. |
+| `border` | `#E3D2C6` | `#6B5342` | Dividers, card borders (decorative) |
+| `border-strong` | `#928378` | `#AD9280` | Form field outlines and other UI boundaries that must reach 3:1 (WCAG 1.4.11) |
 | `text-primary` | `#161316` | `#F7EAE2` | Body copy, headings |
-| `text-secondary` | `#453027` | `#BABABA` | Supporting copy, labels |
-| `text-muted` | `#707070` | `#948577` | Placeholders, captions, timestamps — see §10 for the dark-mode value's headroom |
+| `text-secondary` | `#453027` | `#D2D2D2` | Supporting copy, labels |
+| `text-muted` | `#696969` | `#C6B6A7` | Placeholders, captions, timestamps — see §10 |
 | `text-inverse` | `#F7EAE2` | `#F7EAE2` | Text on near-black or cocoa-brown fills (dark nav bars, ink-colored chips) |
 | `text-on-primary` | `#161316` | `#161316` | Text specifically on the `primary-*` orange fills, at any shade |
 
@@ -136,7 +140,7 @@ In dark mode, prefer stepped surface color (`bg-page` → `surface-card` → a l
 
 ## 7. Imagery & photography
 
-- Real chapter photography only — no stock imagery (`HOME-02`).
+- Real chapter photography only — no stock imagery (`HOME-02`). **Development exception (NC-21, approved 2026-10-02):** until the chapter supplies its own photos, relevant downloaded photographs may stand in. They must have a licence that allows redistribution and be marked `stand-in` in `docs/assets-manifest.md`, and are replaced with chapter photos (same file name and crop) before launch.
 - Crop ratios: hero banners `21:9`, event/post cards `16:9`, member photos `1:1`, gallery `masonry, uncropped`.
 - Hero text over photos sits on a `rgba(23,17,11,0.45)` scrim (dark mode: `rgba(0,0,0,0.55)`) for legibility, never a hard color block.
 - Empty states (`HOME-14`, `MEM-14`): an icon + one line of copy in `text-muted`, never a broken image or a placeholder photo.
@@ -167,7 +171,7 @@ Two additional patterns, borrowed from bracucc.org's homepage:
 | Component | Notes |
 |---|---|
 | Button | Variants: primary (`primary-500` fill), secondary (`border` outline), ghost, destructive (`danger-500`). States: default, hover, active, disabled (40% opacity), loading. |
-| Form field | `surface-card` fill, `border` outline, standard focus ring (§10), `danger-500` error state with inline message below the field. |
+| Form field | `surface-card` fill, `border-strong` outline, standard focus ring (§10), `danger-500` error state with inline message below the field. |
 | Card (event/member/achievement/project/post) | `surface-card`, `radius-md`, `shadow-sm`, consistent header/body/footer slots. |
 | Status badge/pill | `radius-pill`, background = semantic `-50` tint, text = semantic `-500`. |
 | Nav (desktop bar + mobile drawer) | Per PRD `4.1`. Active link underlined in `primary-500`. |
@@ -185,10 +189,12 @@ Two additional patterns, borrowed from bracucc.org's homepage:
 ## 10. Accessibility
 
 - Contrast: body text ≥ 4.5:1, large text/UI components ≥ 3:1 against their background (`NFR-02`). All token pairs above have been chosen to clear this against their paired surface.
-- The reference gray (`#BABABA`) only clears AA on the cocoa-brown dark background (~7.1:1). Against the light rose-gold/white surfaces it drops to ~1.9:1, so raw `#BABABA` is restricted to non-text UI there — dividers, disabled fills — while any muted *text* in light mode uses the darkened `neutral-500`/`text-muted` value (`#707070`, ~4.9:1) instead.
-- The primary orange (`#FF6D29`) clears AA as standalone text/links on the dark cocoa background (~4.9:1) but not on light surfaces (~2.4:1) — keep it to fills, icons, and borders on light backgrounds, paired with `text-primary` ink for any label. It also fails as a background for *white* text at any shade used as a button fill (~2.8:1 at `primary-500`); use `text-on-primary` (dark ink) on every `primary-*` fill instead.
-- `text-muted` in dark mode (`#948577`) sits around 3.9:1 against `bg-page` — fine for captions and timestamps, but avoid it for anything that functions as primary reading text.
-- Focus ring: 2px solid `text-primary` (mode-aware — near-black in light mode, rose-gold in dark), 2px offset, visible on every interactive element — never removed, only restyled. `text-primary` is used here rather than the brand orange because no single orange shade clears 3:1 against both `bg-page` extremes at once; the mode's own ink color always does.
+- The reference gray (`#BABABA`) only clears AA on the cocoa-brown dark background (6.35:1). Against the light rose-gold/white surfaces it drops to ~1.7–1.9:1, so raw `#BABABA` is restricted to non-text UI there — dividers, disabled fills — while any muted *text* in light mode uses the darkened `neutral-500`/`text-muted` value (`#696969`: 4.66:1 on `bg-page`, 5.49:1 on white) instead.
+- The primary orange (`#FF6D29`) clears AA as standalone text/links on the dark cocoa background (~4.9:1) but not on light surfaces (~2.4:1) — keep it to fills, icons, and borders on light backgrounds, paired with `text-primary` ink for any label. It also fails as a background for *white* text at any shade used as a button fill (~2.8:1 at `primary-500`); use `text-on-primary` (dark ink) on every `primary-*` fill instead. Ink on `primary-500` / `-600` / `-700` measures 6.56 / 5.19 / 4.62:1.
+- `text-muted` in dark mode (`#C6B6A7`) reaches 4.60:1 on `surface-card` and 6.25:1 on `bg-page`. It stays dimmer than `text-secondary` (`#D2D2D2`, 6.00:1 on cards), which stays dimmer than `text-primary` (7.70:1), so the three text levels remain distinct.
+- Status pill text (`-500` on its `-50` tint) clears 4.5:1 in both modes: light success 4.80, warning 4.93, danger 5.07. Error text (`danger-500`) clears 4.5:1 on `bg-page` and `surface-card` in both modes.
+- Form field outlines use `border-strong` (light 3.10:1 on `bg-page`, 3.66:1 on white; dark 4.22:1 on `bg-page`, 3.11:1 on `surface-card`). `border` is decorative only (dividers, card edges) and is not relied on to identify a control.
+- Focus ring: 2px solid `text-primary` (mode-aware — near-black in light mode, rose-gold in dark), 2px offset, visible on every interactive element — never removed, only restyled. `text-primary` is used here rather than the brand orange because no single orange shade clears 3:1 against both `bg-page` extremes at once; the mode's own ink color always does. Inside a `surface-inverse` fill the ring switches to `text-inverse`, since a near-black ring would vanish on a near-black bar.
 - All interactive elements reachable and operable by keyboard alone; skip-to-content link on every page.
 
 ---

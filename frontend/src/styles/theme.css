@@ -1,0 +1,145 @@
+/*
+ * Maps the tokens in tokens.css onto Tailwind utilities. `inline` makes each utility read the token
+ * variable directly, so it follows the active theme (data-theme) without any extra class.
+ * Utilities are generated only when used, so nothing here adds weight until a component needs it.
+ */
+@theme inline {
+  /* Tailwind's default palette is removed: every colour must come from a design token. */
+  --color-*: initial;
+
+  --color-primary-50: var(--primary-50);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-success-50: var(--success-50);
+  --color-success-500: var(--success-500);
+  --color-warning-50: var(--warning-50);
+  --color-warning-500: var(--warning-500);
+  --color-danger-50: var(--danger-50);
+  --color-danger-500: var(--danger-500);
+  --color-neutral-500: var(--neutral-500);
+  --color-page: var(--bg-page);
+  --color-surface-card: var(--surface-card);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  /* §3 One family throughout. --font-general-sans is set by next/font (src/lib/fonts.ts). */
+  --font-sans:
+    var(--font-general-sans), ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+
+  /* §4 Named spacing (p-md, gap-lg, ...). Tailwind's numeric scale stays available. */
+  --spacing-xs: var(--space-xs);
+  --spacing-sm: var(--space-sm);
+  --spacing-md: var(--space-md);
+  --spacing-lg: var(--space-lg);
+  --spacing-xl: var(--space-xl);
+  --spacing-2xl: var(--space-2xl);
+  --spacing-3xl: var(--space-3xl);
+  --spacing-4xl: var(--space-4xl);
+}
+
+/*
+ * Text colours. design.md names these tokens text-primary / text-secondary / ..., so the utility
+ * has the same name. They are utilities rather than theme colours because a theme colour called
+ * "text-primary" would generate the clumsy class text-text-primary and a bg-text-primary.
+ * Note: text-primary is the near-black ink, not the brand orange (that is primary-500).
+ */
+@utility text-primary {
+  color: var(--text-primary);
+}
+@utility text-secondary {
+  color: var(--text-secondary);
+}
+@utility text-muted {
+  color: var(--text-muted);
+}
+@utility text-inverse {
+  color: var(--text-inverse);
+}
+@utility text-on-primary {
+  color: var(--text-on-primary);
+}
+
+/* §3 Type scale. One class sets size, line-height and weight; the size follows the breakpoint. */
+@utility type-display {
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  font-weight: var(--type-display-weight);
+}
+@utility type-h1 {
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-leading);
+  font-weight: var(--type-h1-weight);
+}
+@utility type-h2 {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-leading);
+  font-weight: var(--type-h2-weight);
+}
+@utility type-h3 {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-leading);
+  font-weight: var(--type-h3-weight);
+}
+@utility type-h4 {
+  font-size: var(--type-h4-size);
+  line-height: var(--type-h4-leading);
+  font-weight: var(--type-h4-weight);
+}
+@utility type-body-lg {
+  font-size: var(--type-body-lg-size);
+  line-height: var(--type-body-lg-leading);
+  font-weight: var(--type-body-lg-weight);
+}
+@utility type-body {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--type-body-weight);
+}
+@utility type-small {
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-leading);
+  font-weight: var(--type-small-weight);
+}
+@utility type-caption {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--type-caption-weight);
+}
+
+/* §4 Centred container, max 1200px, side gutters from --page-gutter. */
+@utility page-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* §8 Durations (the easing tokens are Tailwind's own ease-out / ease-in-out). */
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+
+/*
+ * A near-black fill (dark nav bar, ink chip). The focus ring flips to text-inverse inside it:
+ * the default ring colour, text-primary, is near-black in light mode and would be invisible on
+ * this fill. Same rationale as design.md §10: the ring always uses the ink that contrasts.
+ */
+@utility inverse-surface {
+  background-color: var(--surface-inverse);
+  color: var(--text-inverse);
+  --focus-ring-color: var(--text-inverse);
+}
+
+/* For a control that sits on top of an inverse surface but is not inside it (the skip link). */
+@utility focus-ring-inverse {
+  --focus-ring-color: var(--text-inverse);
+}

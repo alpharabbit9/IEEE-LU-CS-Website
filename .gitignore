@@ -1,4 +1,35 @@
-.env
-.env.local
+# dependencies
 node_modules/
+
+# build output
 dist/
+dist-seed/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated Prisma client (rebuilt by `prisma generate`)
+backend/src/generated/
+
+# the club roster holds real names and IEEE IDs: imported locally, never committed (ADR 0006 §6)
+backend/ieee_members.json
+
+# environment files: real values stay local, only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# General Sans is fetched by frontend/scripts/fetch-fonts.mjs, never committed (ITF Free Font License)
+frontend/src/fonts/*.woff2
+
+# verification scratch captures and test tool output
+docs/verification/.scratch/
+playwright-report/
+test-results/
+
+# logs and OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db

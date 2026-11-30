@@ -1,0 +1,8 @@
+dist
+dist-seed
+coverage
+src/generated
+prisma/migrations
+package-lock.json
+# The local club roster (git-ignored, ADR 0006 §6): not source code
+ieee_members.json

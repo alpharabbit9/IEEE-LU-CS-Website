@@ -1,0 +1,255 @@
+// Phase 02 — Database Foundation (migration 0001_foundation, RD-03).
+// Identity, membership status, RBAC and audit tables only. Every other table arrives with the
+// phase that first uses it. Structure follows schema.md §7–8, §23, §29–32, §48; decisions in
+// docs/decisions/0004-phase-02-database-foundation.md (NC-01 member fields; NC-02/RD-04 the
+// auth↔DB boundary: no RLS, no users table, auth user ids are plain UUIDs with no cross-DB FK).
+// The connection URL lives in prisma.config.ts (Prisma 7).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------------------------------------
+// Identity & membership (schema.md §7)
+// ----------------------------------------------------------------------------------------------
+
+/// The main member profile. `user_id` holds the Supabase auth UUID (UNIQUE, nullable, no FK):
+/// applicants, imports and alumni may exist before an account (schema.md §7.1).
+/// email / phone / student_id / ieee_id are private-by-default (NC-01, ADR 0004) and must never be
+/// selected into a public DTO.
+model Member {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                 String?   @unique @map("user_id") @db.Uuid
+  slug                   String    @unique
+  fullName               String    @map("full_name")
+  preferredName          String?   @map("preferred_name")
+  photoUrl               String?   @map("photo_url")
+  bio                    String?
+  email                  String?   @unique
+  phone                  String?
+  studentId              String?   @unique @map("student_id")
+  ieeeId                 String?   @unique @map("ieee_id")
+  university             String?
+  department             String?
+  batch                  String?
+  /// Class section within the batch, given at sign-up (ADR 0006 §5).
+  section                String?
+  joiningDate           DateTime? @map("joining_date") @db.Date
+  membershipStatusId     String    @map("membership_status_id") @db.Uuid
+  alumniSince            DateTime? @map("alumni_since") @db.Date
+  ieeeMembershipStatus   String?   @map("ieee_membership_status")
+  ieeeCsMembershipStatus String?   @map("ieee_cs_membership_status")
+  privacySettings        Json      @default("{}") @map("privacy_settings")
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  membershipStatus MembershipStatus          @relation(fields: [membershipStatusId], references: [id], onDelete: Restrict)
+  statusHistory    MembershipStatusHistory[]
+
+  @@index([membershipStatusId])
+  @@index([department])
+  @@index([batch])
+  @@index([createdAt])
+  @@map("members")
+}
+
+/// Lookup table for membership status (schema.md §7.2). Seeded: APPLICANT, ACTIVE, ALUMNI, INACTIVE.
+/// Never used for authorization — role is separate (schema.md §2.3).
+model MembershipStatus {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String  @unique
+  name         String
+  description  String?
+  displayOrder Int     @map("display_order")
+  isActive     Boolean @default(true) @map("is_active")
+
+  members           Member[]
+  historyFromStatus MembershipStatusHistory[] @relation("StatusHistoryFrom")
+  historyToStatus   MembershipStatusHistory[] @relation("StatusHistoryTo")
+
+  @@map("membership_statuses")
+}
+
+/// Append-only record of status transitions (schema.md §7.3). `changed_by` is the acting Supabase
+/// auth UUID (no FK). RESTRICT delete rules protect the history (schema.md §2.7, §31).
+model MembershipStatusHistory {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId     String   @map("member_id") @db.Uuid
+  fromStatusId String?  @map("from_status_id") @db.Uuid
+  toStatusId   String   @map("to_status_id") @db.Uuid
+  changedBy    String   @map("changed_by") @db.Uuid
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+  reason       String?
+
+  member     Member            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  fromStatus MembershipStatus? @relation("StatusHistoryFrom", fields: [fromStatusId], references: [id], onDelete: Restrict)
+  toStatus   MembershipStatus  @relation("StatusHistoryTo", fields: [toStatusId], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@map("membership_status_history")
+}
+
+// ----------------------------------------------------------------------------------------------
+// RBAC (schema.md §8). Permissions and role→permission rows are seeded per-phase (RD-10), so the
+// permissions and role_permissions tables ship empty here.
+// ----------------------------------------------------------------------------------------------
+
+/// Seeded: MEMBER, DEPARTMENT_ADMIN, EXECUTIVE_ADMIN, SUPER_ADMIN (schema.md §8.1).
+model Role {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String  @unique
+  name        String
+  description String?
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@map("roles")
+}
+
+/// Granular `resource.action` permission codes (schema.md §8.2). Rows are seeded by the phase that
+/// introduces the guarded endpoint (RD-10); none are seeded in Phase 02.
+model Permission {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String  @unique
+  description String?
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Role → permission junction (schema.md §8.4). Pure relationship rows: CASCADE (schema.md §31).
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+/// User → role assignment (schema.md §8.3). `user_id` and `assigned_by` are Supabase auth UUIDs
+/// (no FK). `assigned_by` is nullable so the Phase 03 Super Admin bootstrap has no prior assigner
+/// (ADR 0004). Junction to roles: CASCADE (schema.md §31).
+model UserRole {
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedBy String?  @map("assigned_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+/// Seeded with the 9 content domains (schema.md §8.5): EVENTS, GALLERY, POSTS, PROJECTS,
+/// ACHIEVEMENTS, PUBLICATIONS, SPONSORS, COLLABORATIONS, HISTORY.
+model ContentDomain {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String  @unique
+  name        String
+  description String?
+
+  adminScopes AdminScope[]
+
+  @@map("content_domains")
+}
+
+/// Department Admin scope: which content domains a user may administer (schema.md §8.6).
+/// `user_id` is the Supabase auth UUID (no FK). Junction to domains: CASCADE (schema.md §31).
+model AdminScope {
+  userId    String   @map("user_id") @db.Uuid
+  domainId  String   @map("domain_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  domain ContentDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@id([userId, domainId])
+  @@map("admin_scopes")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Audit (schema.md §23). Append-only: no updated_at, no deleted_at. `entity_id` is a polymorphic
+// reference validated in the service layer, not a FK (AGENTS.md §9), so it is text, not UUID.
+// `actor_user_id` is NULL only for a system operation with no human actor (the Super Admin
+// bootstrap); `after_data.source` then names the operation (ADR 0005 §4).
+// ----------------------------------------------------------------------------------------------
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  beforeData  Json?    @map("before_data")
+  afterData   Json?    @map("after_data")
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([actorUserId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Site settings & navigation (schema.md §24–25; Phase 08, ADR 0010). Configuration, not history:
+// edits and deletions are audited instead of soft-deleted.
+// ----------------------------------------------------------------------------------------------
+
+/// One row per configured key. Only keys in the backend settings registry may be written, each with
+/// its own validator; secrets are never stored here (schema.md §24). `updated_by` is the acting
+/// Supabase auth UUID (no FK, RD-04).
+model SiteSetting {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
+
+enum NavigationLocation {
+  HEADER
+  FOOTER
+
+  @@map("navigation_location")
+}
+
+/// Header and footer links as data (FOOT-01, ADM-07). At most two levels: a top-level item may hold
+/// children; a child never does. `url` is NULL only on a top-level heading (ADR 0010 §2, NC-14),
+/// enforced by a CHECK in the migration. `required_permission` is a `permissions.code`, checked by the
+/// service, and hides the item from callers without it (ADM-04).
+model NavigationItem {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  location           NavigationLocation
+  label              String
+  url                String?
+  parentId           String?            @map("parent_id") @db.Uuid
+  displayOrder       Int                @default(0) @map("display_order")
+  isVisible          Boolean            @default(true) @map("is_visible")
+  requiredPermission String?            @map("required_permission")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent   NavigationItem?  @relation("NavigationItemChildren", fields: [parentId], references: [id], onDelete: Restrict)
+  children NavigationItem[] @relation("NavigationItemChildren")
+
+  @@index([location, parentId, displayOrder])
+  @@index([parentId])
+  @@map("navigation_items")
+}
