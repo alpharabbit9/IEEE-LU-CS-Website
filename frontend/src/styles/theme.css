@@ -3,6 +3,17 @@
  * variable directly, so it follows the active theme (data-theme) without any extra class.
  * Utilities are generated only when used, so nothing here adds weight until a component needs it.
  */
+@custom-variant dark {
+  &:where([data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   /* Tailwind's default palette is removed: every colour must come from a design token. */
   --color-*: initial;

@@ -28,17 +28,53 @@ const AUTH_USER_B = '22222222-2222-2222-2222-222222222222';
 // Only these tables may exist after the migrations (plus Prisma's own bookkeeping): the ten
 // foundation tables and Phase 08's settings and navigation (RD-03).
 const EXPECTED_TABLES = [
+  'achievement_categories',
+  'achievements',
   'admin_scopes',
+  'applications',
   'audit_logs',
+  'certificates',
+  'contact_messages',
   'content_domains',
+  'event_categories',
+  'event_participation_roles',
+  'event_participations',
+  'event_partners',
+  'event_registration_fields',
+  'event_registrations',
+  'event_speakers',
+  'events',
+  'gallery_albums',
+  'gallery_items',
+  'history_entries',
+  'member_links',
   'members',
   'membership_status_history',
   'membership_statuses',
   'navigation_items',
+  'notifications',
+  'partners',
   'permissions',
+  'position_titles',
+  'positions',
+  'post_tags',
+  'post_types',
+  'posts',
+  'project_categories',
+  'project_members',
+  'project_tags',
+  'projects',
+  'publication_authors',
+  'publication_types',
+  'publications',
   'role_permissions',
   'roles',
+  'sessions',
   'site_settings',
+  'submission_status_history',
+  'submissions',
+  'tags',
+  'teams',
   'user_roles',
 ];
 
@@ -48,6 +84,7 @@ const MUTABLE_TABLES = [
   'membership_status_history',
   'user_roles',
   'admin_scopes',
+  'member_links',
   'members',
 ];
 
@@ -159,7 +196,14 @@ describe('Phase 02 database foundation', () => {
         ),
         members: 0,
         settings: DEFAULT_SETTINGS.length,
-        navigationItems: DEFAULT_NAVIGATION.length,
+        // Each link, plus one heading per distinct `under` group.
+        navigationItems:
+          DEFAULT_NAVIGATION.length +
+          new Set(
+            DEFAULT_NAVIGATION.flatMap((item) =>
+              item.under ? [`${item.location}/${item.under}`] : [],
+            ),
+          ).size,
       });
     });
 

@@ -194,7 +194,9 @@ test.describe('PRD Phase 0 gate: a restricted admin', () => {
       const dialog = admin.getByRole('dialog', {
         name: `Access for ${before.member.fullName}`,
       });
-      await dialog.getByLabel('Role').selectOption('DEPARTMENT_ADMIN');
+      await dialog
+        .getByRole('combobox', { name: 'Role' })
+        .selectOption('DEPARTMENT_ADMIN');
       await dialog.getByLabel('Gallery').check();
       await dialog.getByRole('button', { name: 'Add role' }).click();
       await expect(admin.getByText('Role added')).toBeVisible();
@@ -202,8 +204,17 @@ test.describe('PRD Phase 0 gate: a restricted admin', () => {
       // Effective on the member's next request: dashboard yes, admin accounts no.
       expect((await member.goto('/dashboard'))?.status()).toBe(200);
       const sidebar = member.getByRole('navigation', { name: 'Dashboard' });
-      await expect(sidebar.getByRole('link')).toHaveText(['Overview']);
-      expect((await member.goto(PAGE))?.status()).toBe(403);
+      await expect(sidebar.getByRole('link')).toHaveText([
+        'Overview',
+        'Gallery',
+      ]);
+      // A streamed page has sent its status before the refusal, so the page itself is checked.
+      await member.goto(PAGE);
+      await expect(
+        member.getByRole('heading', {
+          name: 'You don’t have access to this page',
+        }),
+      ).toBeVisible();
       expect((await session(member.request)).roles).toEqual([
         'DEPARTMENT_ADMIN',
         'MEMBER',

@@ -17,10 +17,8 @@ import {
   PublicNavigationDto,
 } from './navigation/dto/public-navigation.dto.js';
 import { NavigationQueryService } from './navigation/navigation-query.service.js';
+import { PUBLIC_CACHE } from '../common/http/public-cache.js';
 import { SiteSettingsService } from './site-settings.service.js';
-
-/** Short shared caching; the frontend revalidates on the same cadence (ADR 0010 §6). */
-const PUBLIC_CACHE = 'public, max-age=60, stale-while-revalidate=300';
 
 /** Public reads used by every page's header and footer (FOOT-01). */
 @ApiTags('settings')

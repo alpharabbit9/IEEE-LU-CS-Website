@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { PERMISSIONS } from '../../prisma/seed.js';
+import * as codes from './permission-codes.js';
 import {
   ADMIN_MANAGE_PERMISSION,
   AUDIT_READ_PERMISSION,
@@ -12,10 +13,9 @@ const rolesOf = (code: string) =>
 // The guarded routes and the seeded permission rows must never drift apart (RD-10).
 describe('permission codes', () => {
   it('seeds every code a route requires', () => {
-    const seeded = PERMISSIONS.map(({ code }) => code);
-    expect(seeded).toContain(ADMIN_MANAGE_PERMISSION);
-    expect(seeded).toContain(AUDIT_READ_PERMISSION);
-    expect(seeded).toContain(SETTINGS_MANAGE_PERMISSION);
+    expect(PERMISSIONS.map(({ code }) => code).sort()).toEqual(
+      Object.values(codes).sort(),
+    );
   });
 
   it('grants admin.manage to the Super Admin only (prd.md §3.4)', () => {

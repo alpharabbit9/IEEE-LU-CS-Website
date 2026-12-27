@@ -1,17 +1,19 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, UserRound } from 'lucide-react';
+import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { hasAdminRole } from '@/features/dashboard/roles';
 import { cn } from '@/lib/utils';
 import { signOut } from '../actions/sign-out';
 import { useSession } from '../hooks/use-session';
 
 const MENU_ITEM =
-  'w-full rounded-sm px-md py-sm text-left type-body text-primary hover:bg-primary-50 focus-visible:bg-primary-50';
+  'w-full rounded-sm px-md py-sm text-left type-body text-primary hover:bg-primary-50 hover:text-on-primary focus-visible:bg-primary-50 focus-visible:text-on-primary';
 
 /**
- * `[Profile ▾]` for a signed-in visitor (plan.md Phase 04). It holds only Logout for now; later
- * phases add their items when their pages ship (RD-11). Keyboard: Enter, Space or ArrowDown opens
+ * `[Profile ▾]` for a signed-in visitor (plan.md Phase 04). Later phases add
+ * their items when their pages ship (RD-11). Keyboard: Enter, Space or ArrowDown opens
  * and focuses the first item; arrows move; Escape closes and returns focus; Tab closes.
  */
 export function ProfileMenu() {
@@ -91,9 +93,11 @@ export function ProfileMenu() {
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
-        className="inline-flex items-center gap-xs rounded-sm border border-border-strong px-md py-sm type-body font-medium text-inverse transition-colors duration-fast hover:border-primary-500"
+        className="inline-flex min-h-11 items-center gap-xs rounded-sm border border-border-strong px-sm py-sm type-body sm:px-md font-medium text-inverse transition-colors duration-fast hover:border-primary-500"
       >
-        Profile
+        {/* Logo, bell, profile and menu share one row of a phone. */}
+        <UserRound aria-hidden strokeWidth={1.5} className="size-6 sm:hidden" />
+        <span className="max-sm:sr-only">Profile</span>
         <ChevronDown
           aria-hidden
           strokeWidth={1.5}
@@ -105,7 +109,7 @@ export function ProfileMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-10 mt-sm w-64 rounded-md border border-border bg-surface-card p-xs text-primary shadow-md">
+        <div className="absolute right-0 z-30 mt-sm w-64 rounded-md border border-border bg-surface-card p-xs text-primary shadow-md">
           <div className="px-md py-sm type-small text-muted">
             {session.isPending ? (
               <>
@@ -131,6 +135,48 @@ export function ProfileMenu() {
             aria-labelledby={triggerId}
             onKeyDown={onMenuKeyDown}
           >
+            <li role="none">
+              <Link
+                href="/me"
+                role="menuitem"
+                className={cn(MENU_ITEM, 'block')}
+                onClick={() => setOpen(false)}
+              >
+                My Profile
+              </Link>
+            </li>
+            <li role="none">
+              <Link
+                href="/me/submissions"
+                role="menuitem"
+                className={cn(MENU_ITEM, 'block')}
+                onClick={() => setOpen(false)}
+              >
+                My Submissions
+              </Link>
+            </li>
+            <li role="none">
+              <Link
+                href="/me/certificates"
+                role="menuitem"
+                className={cn(MENU_ITEM, 'block')}
+                onClick={() => setOpen(false)}
+              >
+                My Certificates
+              </Link>
+            </li>
+            {session.data && hasAdminRole(session.data.roles) && (
+              <li role="none">
+                <Link
+                  href="/dashboard"
+                  role="menuitem"
+                  className={cn(MENU_ITEM, 'block')}
+                  onClick={() => setOpen(false)}
+                >
+                  Dashboard
+                </Link>
+              </li>
+            )}
             <li role="none">
               <form action={signOut}>
                 <button type="submit" role="menuitem" className={MENU_ITEM}>

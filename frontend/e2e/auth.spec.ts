@@ -244,6 +244,8 @@ test.describe('signed in', () => {
       .getByRole('button', { name: 'Profile' });
     await profile.focus();
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('End');
     await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeFocused();
     await expectNoAxeViolations(page);
     await page.keyboard.press('Enter');

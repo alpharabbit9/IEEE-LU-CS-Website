@@ -29,7 +29,7 @@ export function TabsTab({
   return (
     <TabsPrimitive.Tab
       className={cn(
-        '-mb-px border-b-2 border-transparent px-sm py-sm type-body font-medium text-secondary',
+        '-mb-px min-h-11 border-b-2 border-transparent px-sm py-sm type-body font-medium whitespace-nowrap text-secondary',
         'transition-colors duration-fast hover:text-primary',
         'data-selected:border-primary-500 data-selected:text-primary',
         className,

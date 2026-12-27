@@ -38,6 +38,37 @@ describe('validateEnv', () => {
     ).toBe('https://auth.example.org/auth/v1');
   });
 
+  it('needs a sender once an email key is set, and treats empty email settings as unset', () => {
+    expect(
+      validateEnv({ ...VALID, RESEND_API_KEY: '', EMAIL_FROM: '' }),
+    ).toMatchObject({ EMAIL_SINK_DIR: '.email-sink' });
+    expect(() => validateEnv({ ...VALID, RESEND_API_KEY: 'key' })).toThrow(
+      /EMAIL_FROM/,
+    );
+    for (const from of ['web@example.org', 'IEEE CS <web@example.org>']) {
+      expect(
+        validateEnv({ ...VALID, RESEND_API_KEY: 'key', EMAIL_FROM: from })
+          .EMAIL_FROM,
+      ).toBe(from);
+    }
+  });
+
+  it('needs a long proxy secret in production only', () => {
+    expect(() => validateEnv({ ...VALID, NODE_ENV: 'production' })).toThrow(
+      /PROXY_SHARED_SECRET/,
+    );
+    expect(() =>
+      validateEnv({ ...VALID, PROXY_SHARED_SECRET: 'short' }),
+    ).toThrow(/PROXY_SHARED_SECRET/);
+    expect(
+      validateEnv({
+        ...VALID,
+        NODE_ENV: 'production',
+        PROXY_SHARED_SECRET: 'x'.repeat(32),
+      }).PROXY_SHARED_SECRET,
+    ).toHaveLength(32);
+  });
+
   it('starts from a copy of .env.example once its required values are filled in', () => {
     const example = parseEnv(
       readFileSync(path.join(process.cwd(), '.env.example'), 'utf8'),

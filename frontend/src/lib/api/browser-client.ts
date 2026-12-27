@@ -25,6 +25,7 @@ export function redirectToLogin(): void {
 
 export interface BrowserRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Sent as JSON, or as multipart form data when it is a `FormData` (file uploads). */
   body?: unknown;
 }
 
@@ -37,12 +38,16 @@ export async function browserApi<T>(
   { method = 'GET', body }: BrowserRequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = body instanceof FormData;
+  // The browser writes the multipart boundary itself.
+  if (body !== undefined && !isForm) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   const response = await fetch(`${PROXY_PREFIX}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isForm ? body : JSON.stringify(body),
     credentials: 'same-origin',
     cache: 'no-store',
   });

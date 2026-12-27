@@ -8,7 +8,7 @@ import { NavLink } from './nav-link';
 import { isActiveUrl } from './nav-links';
 
 const ITEM =
-  'block rounded-sm px-md py-sm type-body text-primary hover:bg-primary-50 focus-visible:bg-primary-50 aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
+  'block rounded-sm px-md py-sm type-body text-primary hover:bg-primary-50 hover:text-on-primary focus-visible:bg-primary-50 focus-visible:text-on-primary aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
 
 interface NavDropdownProps {
   item: NavItem;

@@ -1,0 +1,158 @@
+/*
+ * Public-page motion (design.md §8, ADR 0012 §4). CSS only, so nothing here costs JavaScript:
+ *  - `animate-enter`: staged entrance of a page hero, once, on load;
+ *  - `[data-reveal]`: content rising into place as it is scrolled to (components/shared/reveal.tsx);
+ *  - `network-motif`: the hero's line drawing, with a scroll-linked drift where supported.
+ * Every hidden state lives in a keyframe or is set by script, so content is never lost when an
+ * animation does not run. Movement runs only when the visitor has not asked for reduced motion.
+ */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    filter: blur(4px);
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pop-node {
+  from {
+    opacity: 0;
+    scale: 0.25;
+  }
+}
+@keyframes grow-line {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes drift-down {
+  to {
+    translate: 0 72px;
+  }
+}
+
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+@keyframes live-ring {
+  to {
+    opacity: 0;
+    scale: 2.6;
+  }
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The next picture in the gallery viewer. Only its opacity moves, so it is safe for everyone. */
+@utility animate-photo {
+  animation: photo-in var(--duration-base) ease-out both;
+}
+
+/* A strip that holds its content twice, so half its width is one full turn. */
+@utility animate-marquee {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: marquee 50s linear infinite;
+  }
+}
+/* The dot of something happening right now. Three pulses, then it rests. */
+@utility animate-live {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: live-ring 1.8s var(--ease-out) 3 both;
+  }
+}
+
+@utility animate-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter-up var(--duration-slow) var(--ease-out) both;
+    animation-delay: calc(var(--enter-index, 0) * 100ms);
+  }
+}
+
+@utility animate-grow-line {
+  transform-origin: left;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: grow-line calc(var(--duration-slow) * 3) var(--ease-out) both;
+    animation-delay: var(--duration-slow);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal='hidden'] {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  [data-reveal='shown'] {
+    transition-property: opacity, translate;
+    transition-duration: calc(var(--duration-slow) * 2);
+    transition-timing-function: var(--ease-out);
+    transition-delay: calc(var(--reveal-index, 0) * 60ms);
+  }
+
+  .network-motif [data-edge] {
+    stroke-dasharray: 1;
+    animation: draw-line calc(var(--duration-slow) * 4) var(--ease-out) both;
+    animation-delay: calc(var(--motif-index) * 70ms);
+  }
+  .network-motif [data-node] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop-node var(--duration-slow) var(--ease-out) both;
+    animation-delay: calc(var(--motif-index) * 70ms + var(--duration-base));
+  }
+
+  /* The drawing falls behind the text as the page scrolls. Without support it simply stays put. */
+  @supports (animation-timeline: scroll()) {
+    .network-motif {
+      animation: drift-down linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 600px;
+    }
+  }
+}
+
+/* How far an article has been read. Tied to the scroll, so without support there is no bar at all. */
+.reading-progress {
+  display: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .reading-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      height: 3px;
+      background: var(--primary-500);
+      transform-origin: left;
+      animation: grow-line linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* The line of a year on the timeline fills as it is read. Without support it is simply full. */
+@keyframes fill-line {
+  from {
+    scale: 1 0;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .timeline-line {
+      transform-origin: top;
+      animation: fill-line linear both;
+      animation-timeline: view();
+      animation-range: entry 50% exit 0%;
+    }
+  }
+}

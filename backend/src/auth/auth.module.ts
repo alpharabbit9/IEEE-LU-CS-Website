@@ -36,6 +36,6 @@ import { SupabaseAdminService } from './supabase-admin.service.js';
     AccountProvisioningService,
     AdminAccountsService,
   ],
-  exports: [JwtAuthGuard, PrincipalService],
+  exports: [JwtAuthGuard, PrincipalService, AccountProvisioningService],
 })
 export class AuthModule {}

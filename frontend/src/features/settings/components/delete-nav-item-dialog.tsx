@@ -60,7 +60,7 @@ export function DeleteNavItemDialog({
           <Button
             variant="ghost"
             aria-label={`Delete “${item.label}”`}
-            className="px-sm"
+            size="icon"
           />
         }
       >

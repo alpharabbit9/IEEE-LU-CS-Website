@@ -15,7 +15,7 @@ export function NativeSelect({
     <div className={cn('relative', className)}>
       <select
         className={cn(
-          'w-full appearance-none rounded-sm border border-border-strong bg-surface-card py-sm pr-2xl pl-md type-body text-primary',
+          'min-h-11 w-full appearance-none rounded-sm border border-border-strong bg-surface-card py-sm pr-2xl pl-md type-body text-primary',
           'disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-danger-500',
         )}
         {...props}

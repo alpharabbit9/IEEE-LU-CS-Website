@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/shared/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider } from '@/components/ui/toast';
@@ -13,14 +14,11 @@ export function SiteSettingsView() {
 
   return (
     <ToastProvider>
-      <div className="flex max-w-192 flex-col gap-lg">
-        <div className="flex flex-col gap-xs">
-          <h1 className="type-h1 text-primary">Site details</h1>
-          <p className="type-body text-secondary">
-            The chapter details, contact information and links shown in the
-            footer of every public page.
-          </p>
-        </div>
+      <div className="flex max-w-200 flex-col gap-lg">
+        <PageHeader title="Site details">
+          The chapter details, contact information and links shown in the footer
+          of every public page.
+        </PageHeader>
 
         {settings.isPending && (
           <div className="flex flex-col gap-sm">

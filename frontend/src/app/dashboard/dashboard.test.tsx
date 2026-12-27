@@ -7,10 +7,14 @@ import DashboardOverviewPage from './page';
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
 // The widget has its own tests; here only whether the Overview shows it matters.
+jest.mock('@/features/events/components/admin/upcoming-events', () => ({
+  UpcomingEvents: () => <p>Upcoming events widget</p>,
+}));
 jest.mock('@/features/audit/components/recent-activity', () => ({
   RecentActivity: () => <div data-testid="recent-activity" />,
 }));
 jest.mock('@/features/dashboard/access', () => ({
+  ...jest.requireActual('@/features/dashboard/access'),
   getDashboardAccess: jest.fn(),
 }));
 const getDashboardAccessMock = jest.mocked(getDashboardAccess);

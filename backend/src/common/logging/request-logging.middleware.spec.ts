@@ -10,6 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function run(headers: Record<string, string> = {}) {
   const log = jest.fn();
   const res = Object.assign(new EventEmitter(), {
+    locals: {},
     statusCode: 200,
     setHeader: jest.fn(),
   });

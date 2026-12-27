@@ -5,7 +5,7 @@ export default function DashboardLoading() {
   return (
     <div role="status" className="flex flex-col gap-lg">
       <span className="sr-only">Loading…</span>
-      <div className="flex flex-col gap-sm">
+      <div className="flex flex-col gap-xs">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-4 w-64" />
       </div>

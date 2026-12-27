@@ -70,6 +70,7 @@ export class JsonLogger implements LoggerService {
       message: typeof message === 'string' ? message : JSON.stringify(message),
       context,
       request_id: getRequestId(),
+      version: this.config.get('APP_VERSION', { infer: true }),
       stack,
       ...fields,
     };

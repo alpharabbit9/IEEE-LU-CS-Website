@@ -51,3 +51,20 @@ export interface AdminNavigation {
   location: NavigationLocation;
   items: AdminNavItem[];
 }
+
+export type HomeSectionKey =
+  | 'CATEGORIES'
+  | 'STATISTICS'
+  | 'ABOUT'
+  | 'PILLARS'
+  | 'EVENTS'
+  | 'PROJECTS'
+  | 'ACHIEVEMENTS'
+  | 'POSTS'
+  | 'TEAM'
+  | 'PARTNERS';
+
+/** `GET /admin/settings/home-sections` */
+export interface AdminHomeSections {
+  sections: { key: HomeSectionKey; label: string; isVisible: boolean }[];
+}

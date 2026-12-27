@@ -15,6 +15,7 @@ import type { ErrorResponseDto } from '../errors/error-response.dto.js';
 import { requestPath } from '../http/request-path.js';
 import { JsonLogger } from '../logging/json-logger.service.js';
 import { getRequestId } from '../logging/request-context.js';
+import { reportError } from '../monitoring/sentry.js';
 import { REQUEST_ID_HEADER } from '../logging/request-logging.middleware.js';
 
 interface NormalisedError {
@@ -38,8 +39,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (error.status >= 500) {
       const stack = exception instanceof Error ? exception.stack : undefined;
       this.logger.error('Unhandled exception', stack, AllExceptionsFilter.name);
+      reportError(exception);
     }
 
+    // Read by the request log.
+    response.locals.errorCode = error.code;
     const body: ErrorResponseDto = {
       statusCode: error.status,
       code: error.code,

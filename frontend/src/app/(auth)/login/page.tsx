@@ -1,3 +1,4 @@
+import { LogIn } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Alert } from '@/components/ui/alert';
 import { TextLink } from '@/components/ui/text-link';
@@ -6,7 +7,8 @@ import { LoginForm } from '@/features/auth/components/login-form';
 import { safeNextPath } from '@/lib/auth/safe-next';
 
 export const metadata: Metadata = {
-  title: 'Sign in · IEEE CS LU SB Chapter',
+  title: 'Sign in',
+  robots: { index: false, follow: false },
 };
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
@@ -17,6 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
 
   return (
     <AuthCard
+      icon={LogIn}
       title="Sign in"
       description="Members of the chapter sign in with their email and password."
       footer={

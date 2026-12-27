@@ -5,7 +5,7 @@ import { AUDIT_READ_PERMISSION } from '@/features/audit/permissions';
 import { getDashboardAccess } from '@/features/dashboard/access';
 
 export const metadata: Metadata = {
-  title: 'Activity log · Dashboard · IEEE CS LU SB Chapter',
+  title: 'Activity log',
 };
 
 /**

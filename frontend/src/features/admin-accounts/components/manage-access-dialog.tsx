@@ -33,9 +33,7 @@ export function ManageAccessDialog({
   return (
     <Dialog>
       <DialogTrigger
-        render={
-          <Button variant="secondary" className="px-sm py-xs type-small" />
-        }
+        render={<Button variant="secondary" size="sm" />}
         aria-label={`Manage access for ${account.fullName}`}
       >
         Manage

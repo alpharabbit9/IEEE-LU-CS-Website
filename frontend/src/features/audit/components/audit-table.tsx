@@ -8,7 +8,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@/components/ui/table';
-import { describeEntry, formatWhen } from '../labels';
+import { formatWhen } from '@/lib/dates';
+import { describeEntry } from '../labels';
 import type { AuditEntry } from '../types';
 
 interface AuditTableProps {
@@ -40,7 +41,7 @@ export function AuditTable({ entries, onOpen }: AuditTableProps) {
               <button
                 type="button"
                 onClick={() => onOpen(entry)}
-                className="text-left font-medium text-primary underline decoration-border underline-offset-4 transition-colors duration-fast hover:decoration-current"
+                className="text-left font-medium text-primary underline decoration-primary-500 underline-offset-4 hover:decoration-2"
               >
                 {describeEntry(entry)}
               </button>

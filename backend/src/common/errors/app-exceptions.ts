@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -83,6 +84,13 @@ export class EmailAlreadyRegisteredException extends ConflictException {
       'This email address already has an account. Find the person in the list and give them a role there.',
     );
   }
+
+  /** For an admin approving an application (ADR 0016 §3). */
+  static forApplicant(): EmailAlreadyRegisteredException {
+    return new EmailAlreadyRegisteredException(
+      'This person already has a member account.',
+    );
+  }
 }
 
 /**
@@ -141,3 +149,10 @@ export class ResourceOutsideAdminScopeException extends ForbiddenException {
     });
   }
 }
+
+/** 400 in the shape the validation pipe uses, for rules that need stored records. */
+export const invalidField = (field: string, message: string) =>
+  new BadRequestException({
+    message: 'Validation failed',
+    details: [{ field, messages: [message] }],
+  });

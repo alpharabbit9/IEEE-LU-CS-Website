@@ -21,8 +21,10 @@ const DESKTOP_QUERY = '(min-width: 64rem)';
  */
 export function DashboardDrawer({
   permissions,
+  sections,
 }: {
   permissions: readonly string[];
+  sections?: readonly string[] | null;
 }) {
   const open = useUiStore((state) => state.sidebarOpen);
   const setOpen = useUiStore((state) => state.setSidebarOpen);
@@ -50,10 +52,11 @@ export function DashboardDrawer({
       </SheetTrigger>
       <SheetContent closeLabel="Close dashboard menu">
         {/* Room on the right for the close button. */}
-        <SheetTitle className="pr-2xl">Dashboard</SheetTitle>
+        <SheetTitle className="py-sm pl-md">Dashboard</SheetTitle>
         <nav aria-label="Dashboard">
           <DashboardNav
             permissions={permissions}
+            sections={sections}
             onNavigate={() => setOpen(false)}
           />
         </nav>

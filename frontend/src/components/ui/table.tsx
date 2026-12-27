@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { CARD } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -16,7 +17,7 @@ export function Table({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="max-h-[70vh] overflow-auto rounded-md border border-border bg-surface-card shadow-sm"
+      className={cn(CARD, 'max-h-[70vh] overflow-auto')}
     >
       <table
         className={cn('w-full border-collapse text-left type-small', className)}
@@ -37,7 +38,10 @@ export function TableBody(props: ComponentProps<'tbody'>) {
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return (
     <tr
-      className={cn('border-b border-border last:border-b-0', className)}
+      className={cn(
+        'border-b border-border transition-colors duration-fast last:border-b-0 in-[tbody]:hover:bg-page',
+        className,
+      )}
       {...props}
     />
   );
@@ -59,7 +63,7 @@ export function TableHeaderCell({ className, ...props }: ComponentProps<'th'>) {
 export function TableCell({ className, ...props }: ComponentProps<'td'>) {
   return (
     <td
-      className={cn('px-md py-sm align-top text-primary', className)}
+      className={cn('px-md py-md align-middle text-primary', className)}
       {...props}
     />
   );

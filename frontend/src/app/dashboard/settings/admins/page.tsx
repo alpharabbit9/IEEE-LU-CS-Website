@@ -5,7 +5,7 @@ import { ADMIN_MANAGE_PERMISSION } from '@/features/admin-accounts/permissions';
 import { getDashboardAccess } from '@/features/dashboard/access';
 
 export const metadata: Metadata = {
-  title: 'Admin accounts · Dashboard · IEEE CS LU SB Chapter',
+  title: 'Admin accounts',
 };
 
 /**

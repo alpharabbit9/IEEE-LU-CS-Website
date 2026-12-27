@@ -2,6 +2,9 @@ import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 import { authCookieOptions } from '@/lib/auth/cookie-options';
 import { getServerEnv } from '@/lib/env';
+import { contentSecurityPolicy } from '@/lib/security-headers';
+
+const POLICY_HEADER = 'Content-Security-Policy';
 
 /** Signed-out visitors are sent to /login from here. UX only: the backend authorises every call. */
 const SIGNED_IN_ONLY = /^\/(me|dashboard)(\/|$)/;
@@ -12,8 +15,21 @@ const SIGNED_IN_ONLY = /^\/(me|dashboard)(\/|$)/;
  * keeps signed-out visitors away from member and dashboard pages.
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
   const env = getServerEnv();
+  // Next reads the nonce from the request's policy and puts it on its own scripts.
+  const policy = contentSecurityPolicy({
+    nonce: Buffer.from(crypto.randomUUID()).toString('base64'),
+    supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    isDevelopment: process.env.NODE_ENV === 'development',
+  });
+  request.headers.set(POLICY_HEADER, policy);
+  const next = () => {
+    const answer = NextResponse.next({ request });
+    answer.headers.set(POLICY_HEADER, policy);
+    return answer;
+  };
+  let response = next();
 
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -27,7 +43,7 @@ export async function proxy(request: NextRequest) {
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value);
           }
-          response = NextResponse.next({ request });
+          response = next();
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, authCookieOptions(options));
           }

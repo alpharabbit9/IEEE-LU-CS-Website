@@ -1,16 +1,27 @@
 import { Inbox } from 'lucide-react';
 import type { Metadata } from 'next';
+import { EmptyList } from '@/components/shared/empty-list';
+import { PageHeader } from '@/components/shared/page-header';
+import { PendingApplications } from '@/features/applications/components/pending-applications';
+import { APPLICATION_READ_PERMISSION } from '@/features/applications/permissions';
 import { RecentActivity } from '@/features/audit/components/recent-activity';
 import { AUDIT_READ_PERMISSION } from '@/features/audit/permissions';
-import { getDashboardAccess } from '@/features/dashboard/access';
+import { adminSections, getDashboardAccess } from '@/features/dashboard/access';
+import { PendingSubmissions } from '@/features/submissions/components/pending-submissions';
+import { UpcomingEvents } from '@/features/events/components/admin/upcoming-events';
+import { EVENT_READ_PERMISSION } from '@/features/events/permissions';
+import {
+  SUBMISSION_REVIEW_PERMISSION,
+  SUBMISSION_SECTIONS,
+} from '@/features/submissions/permissions';
 
 export const metadata: Metadata = {
-  title: 'Overview · Dashboard · IEEE CS LU SB Chapter',
+  title: 'Overview · Dashboard',
 };
 
 /**
  * Overview (ADM-02). Each widget arrives with the phase that owns its data and shows only to admins
- * whose permissions cover it (RD-11); "Recent activity" is the first (Phase 07, `audit.read`).
+ * whose permissions cover it (RD-11).
  */
 export default async function DashboardOverviewPage() {
   const access = await getDashboardAccess();
@@ -19,23 +30,33 @@ export default async function DashboardOverviewPage() {
 
   const { member, permissions } = access.session;
   const canReadAudit = permissions.includes(AUDIT_READ_PERMISSION);
+  const canReadApplications = permissions.includes(APPLICATION_READ_PERMISSION);
+  const sections = adminSections(access.session);
+  const canReviewSubmissions =
+    permissions.includes(SUBMISSION_REVIEW_PERMISSION) &&
+    (sections === null ||
+      SUBMISSION_SECTIONS.some((one) => sections.includes(one)));
+  const canReadEvents =
+    permissions.includes(EVENT_READ_PERMISSION) &&
+    (sections === null || sections.includes('EVENTS'));
+  const hasNothing =
+    !canReadAudit &&
+    !canReadApplications &&
+    !canReviewSubmissions &&
+    !canReadEvents;
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-xs">
-        <h1 className="type-h1 text-primary">Overview</h1>
-        <p className="type-body text-secondary">
-          Signed in as {member.preferredName ?? member.fullName}.
-        </p>
+      <PageHeader title="Overview">
+        Signed in as {member.preferredName ?? member.fullName}.
+      </PageHeader>
+      <div className="grid grid-cols-1 items-start gap-lg empty:hidden lg:grid-cols-2">
+        {canReadApplications && <PendingApplications />}
+        {canReviewSubmissions && <PendingSubmissions />}
+        {canReadEvents && <UpcomingEvents />}
       </div>
-      {canReadAudit ? (
-        <RecentActivity />
-      ) : (
-        <div className="flex flex-col items-center gap-sm rounded-md border border-border bg-surface-card px-lg py-3xl text-center shadow-sm">
-          <Inbox aria-hidden strokeWidth={1.5} className="size-8 text-muted" />
-          <p className="type-body text-muted">
-            There’s nothing to show here yet.
-          </p>
-        </div>
+      {canReadAudit && <RecentActivity />}
+      {hasNothing && (
+        <EmptyList icon={Inbox}>There’s nothing to show here yet.</EmptyList>
       )}
     </div>
   );

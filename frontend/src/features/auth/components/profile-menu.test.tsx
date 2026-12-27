@@ -23,6 +23,7 @@ describe('ProfileMenu', () => {
       isPending: false,
       data: {
         member: { fullName: 'Jane Q. Doe', preferredName: 'Jane' },
+        roles: ['MEMBER'],
       },
     } as ReturnType<typeof useSession>);
   });
@@ -36,7 +37,7 @@ describe('ProfileMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('opens with Enter, focuses Log out and names the member', async () => {
+  it('opens with Enter, focuses My Profile and names the member', async () => {
     const user = userEvent.setup();
     renderMenu();
 
@@ -45,8 +46,32 @@ describe('ProfileMenu', () => {
 
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu', { name: 'Profile' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'My Profile' })).toHaveFocus();
     expect(screen.getByText('Jane')).toBeInTheDocument();
+  });
+
+  it('leads admins, and nobody else, to the dashboard', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderMenu();
+    await user.click(trigger());
+    expect(
+      screen.queryByRole('menuitem', { name: 'Dashboard' }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    useSessionMock.mockReturnValue({
+      isPending: false,
+      data: {
+        member: { fullName: 'Jane Q. Doe', preferredName: 'Jane' },
+        roles: ['DEPARTMENT_ADMIN'],
+      },
+    } as ReturnType<typeof useSession>);
+    renderMenu();
+    await user.click(trigger());
+    expect(screen.getByRole('menuitem', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
   });
 
   it('opens with ArrowDown and closes with Escape, returning focus to the trigger', async () => {
@@ -55,7 +80,7 @@ describe('ProfileMenu', () => {
 
     trigger().focus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'My Profile' })).toHaveFocus();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();

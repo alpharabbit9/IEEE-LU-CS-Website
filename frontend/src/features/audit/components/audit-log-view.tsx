@@ -2,6 +2,8 @@
 
 import { History } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyList } from '@/components/shared/empty-list';
+import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -52,13 +54,10 @@ export function AuditLogView() {
 
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-xs">
-        <h1 className="type-h1 text-primary">Activity log</h1>
-        <p className="type-body text-secondary">
-          Every change admins have made, newest first. Select a change to see
-          what was different.
-        </p>
-      </div>
+      <PageHeader title="Activity log">
+        Every change admins have made, newest first. Select a change to see what
+        was different.
+      </PageHeader>
 
       <AuditFilters
         filters={filters}
@@ -86,16 +85,9 @@ export function AuditLogView() {
           )}
 
           {logs.data && logs.data.total === 0 && (
-            <div className="flex flex-col items-center gap-sm rounded-md border border-border bg-surface-card px-lg py-3xl text-center shadow-sm">
-              <History
-                aria-hidden
-                strokeWidth={1.5}
-                className="size-8 text-muted"
-              />
-              <p className="type-body text-muted">
-                {filtered ? AUDIT_MESSAGES.emptyFiltered : AUDIT_MESSAGES.empty}
-              </p>
-            </div>
+            <EmptyList icon={History}>
+              {filtered ? AUDIT_MESSAGES.emptyFiltered : AUDIT_MESSAGES.empty}
+            </EmptyList>
           )}
 
           {logs.data && logs.data.total > 0 && (

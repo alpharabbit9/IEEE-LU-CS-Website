@@ -9,12 +9,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { buttonClassName, GHOST_ON_INVERSE } from '@/components/ui/button';
 import type { NavItem } from '@/features/settings/types';
+import { ThemeToggle } from '@/features/theme/components/theme-toggle';
+import { cn } from '@/lib/utils';
 import { NavLink } from './nav-link';
 import { isActiveUrl } from './nav-links';
 
 const LINK =
-  'block rounded-sm px-md py-sm type-body-lg text-primary hover:bg-primary-50 aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
+  'block rounded-sm px-md py-sm type-body-lg text-primary hover:bg-primary-50 hover:text-on-primary aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
 
 /**
  * Below `lg`: a menu button opening a full-screen drawer with the same structure as the desktop
@@ -41,13 +44,17 @@ export function MobileNav({ items }: { items: NavItem[] }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label="Open menu"
-        className="inline-flex size-10 items-center justify-center rounded-sm text-inverse transition-colors duration-fast hover:text-primary-500 lg:hidden"
+        className={buttonClassName(
+          'ghost',
+          cn(GHOST_ON_INVERSE, 'lg:hidden'),
+          'icon',
+        )}
       >
         <Menu aria-hidden strokeWidth={1.5} className="size-6" />
       </SheetTrigger>
       <SheetContent side="full" closeLabel="Close menu">
         <SheetTitle>Menu</SheetTitle>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="-mx-md">
           <ul className="flex flex-col gap-xs">
             {items.map((item) => (
               <li key={item.id}>
@@ -75,6 +82,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
             ))}
           </ul>
         </nav>
+        <ThemeToggle className="-mx-md self-start text-primary" withLabel />
       </SheetContent>
     </Sheet>
   );

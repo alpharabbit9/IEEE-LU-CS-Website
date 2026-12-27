@@ -18,9 +18,10 @@ type Payload = Record<string, Json>;
 
 /**
  * Payload keys that describe how the change happened rather than what changed. They are shown as
- * the entry's context (`via`) or the actor (`source`), never as a changed field.
+ * the entry's context (`via`), the actor (`source`) or what the entry is about (`subject`, a record's
+ * public name), never as a changed field.
  */
-export const META_KEYS = new Set(['source', 'via']);
+export const META_KEYS = new Set(['source', 'via', 'subject']);
 
 /**
  * Private columns (schema.md §6, ADR 0004) and credentials. Compared after lower-casing and
@@ -98,6 +99,12 @@ export function readVia(after: unknown): string | null {
 export function readSource(after: unknown): string | null {
   const source = asPayload(after).source;
   return typeof source === 'string' && source.length > 0 ? source : null;
+}
+
+/** The public name of the record, for records that are not members. */
+export function readSubject(after: unknown): string | null {
+  const subject = asPayload(after).subject;
+  return typeof subject === 'string' && subject.length > 0 ? subject : null;
 }
 
 const MAX_VALUE_LENGTH = 500;

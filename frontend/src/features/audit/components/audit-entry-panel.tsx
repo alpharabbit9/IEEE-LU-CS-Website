@@ -1,10 +1,10 @@
 'use client';
 
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { formatWhen } from '@/lib/dates';
 import {
   describeChange,
   describeEntry,
-  formatWhen,
   recordLabel,
   viaLabel,
 } from '../labels';

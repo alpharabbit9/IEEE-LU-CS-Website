@@ -3,6 +3,7 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
 import { CircleCheck, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { buttonClassName } from './button';
 
 /**
  * Success messages after an action, on Base UI's Toast (ADR 0008 §9: no `sonner` package). The
@@ -35,7 +36,7 @@ function ToastList() {
         <CircleCheck
           aria-hidden
           strokeWidth={1.5}
-          className="mt-xs size-5 shrink-0 text-success-500"
+          className="mt-0.5 size-5 shrink-0 text-success-500"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-xs">
           <ToastPrimitive.Title className="type-body font-medium text-primary" />
@@ -43,9 +44,9 @@ function ToastList() {
         </div>
         <ToastPrimitive.Close
           aria-label="Dismiss"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-secondary hover:bg-page hover:text-primary"
+          className={buttonClassName('ghost', '-my-sm -mr-sm', 'icon')}
         >
-          <X aria-hidden strokeWidth={1.5} className="size-4" />
+          <X aria-hidden strokeWidth={1.5} className="size-5" />
         </ToastPrimitive.Close>
       </ToastPrimitive.Content>
     </ToastPrimitive.Root>

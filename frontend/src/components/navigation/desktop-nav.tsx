@@ -8,7 +8,7 @@ import { isActiveUrl } from './nav-links';
 
 // On the near-black bar: inverse text, the current page underlined in primary-500 (design.md §9).
 const TOP_LEVEL =
-  'rounded-sm px-sm py-xs type-body font-medium text-inverse transition-colors duration-fast hover:text-primary-500 aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
+  'inline-flex min-h-11 items-center rounded-sm px-sm py-xs type-body font-medium text-inverse transition-colors duration-fast hover:text-primary-500 aria-[current=page]:underline aria-[current=page]:decoration-primary-500 aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8';
 
 /** The header's link bar from `navigation_items` (prd.md §4.1). Hidden below `lg`. */
 export function DesktopNav({ items }: { items: NavItem[] }) {
@@ -17,7 +17,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
 
   return (
     <nav aria-label="Main" className="hidden lg:block">
-      <ul className="flex items-center gap-md">
+      <ul className="flex items-center gap-sm">
         {items.map((item) =>
           item.children.length > 0 ? (
             <NavDropdown

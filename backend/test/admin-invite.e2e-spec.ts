@@ -7,6 +7,7 @@ import {
   expect,
   it,
 } from '@jest/globals';
+import { PERMISSIONS } from '../prisma/seed.js';
 import { createTestUser, type TestUser } from './helpers/access-fixtures.js';
 import {
   type AdminHarness,
@@ -161,9 +162,23 @@ describe('Admin invitations: POST /api/v1/admin/accounts', () => {
         .expect(200);
       expect(session.body).toMatchObject({
         roles: ['DEPARTMENT_ADMIN', 'MEMBER'],
-        permissions: [],
+        // Usable only inside the sections below (ADR 0013 §1).
+        permissions: PERMISSIONS.filter(({ roles }) =>
+          (roles as readonly string[]).includes('DEPARTMENT_ADMIN'),
+        )
+          .map(({ code }) => code)
+          .sort(),
         scopes: ['GALLERY'],
       });
+      for (const chapterWide of [
+        'admin.manage',
+        'audit.read',
+        'settings.manage',
+        'position.manage',
+        'certificate.issue',
+      ]) {
+        expect(session.body.permissions).not.toContain(chapterWide);
+      }
       // Restricted: a Department Admin cannot manage admin accounts.
       await h.call(invited, 'get', ACCOUNTS).expect(403);
     });

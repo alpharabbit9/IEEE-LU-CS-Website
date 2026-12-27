@@ -73,6 +73,17 @@ export function darkOverrides(): Declarations {
     );
 }
 
+/** What the same tokens become when the system asks for dark and nobody chose a theme. */
+export function systemDarkOverrides(): Declarations {
+  return (
+    tokenBlocks().find(
+      ({ selector }) =>
+        selector ===
+        '@media (prefers-color-scheme: dark) :root:not([data-theme])',
+    )?.declarations ?? {}
+  );
+}
+
 /**
  * The value of every token as the browser would resolve it: base declarations, then the desktop
  * breakpoint, then (for dark) the dark overrides. One level of var() is resolved.
@@ -84,7 +95,7 @@ export function resolveTokens(
   const blocks = tokenBlocks();
   const pick = (selector: string) =>
     blocks
-      .filter((block) => block.selector === selector)
+      .filter((block) => block.selector.split(/,\s*/).includes(selector))
       .reduce<Declarations>(
         (all, block) => ({ ...all, ...block.declarations }),
         {},

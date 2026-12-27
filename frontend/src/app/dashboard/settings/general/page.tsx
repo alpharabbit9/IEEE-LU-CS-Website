@@ -5,7 +5,7 @@ import { SiteSettingsView } from '@/features/settings/components/site-settings-v
 import { SETTINGS_MANAGE_PERMISSION } from '@/features/settings/permissions';
 
 export const metadata: Metadata = {
-  title: 'Site details · Dashboard · IEEE CS LU SB Chapter',
+  title: 'Site details',
 };
 
 /**
