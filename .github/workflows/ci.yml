@@ -18,6 +18,8 @@ jobs:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: ieee_lu_cs_test
+          # The order of names that Neon uses.
+          POSTGRES_INITDB_ARGS: --locale=C.UTF-8
         ports:
           - 5432:5432
         options: >-

@@ -101,7 +101,7 @@ export class AccountProvisioningService {
       return { memberId, userId };
     } catch (error) {
       await this.removeInvitedAuthUser(userId);
-      throw isEmailUniqueViolation(error)
+      throw isAccountUniqueViolation(error)
         ? EmailAlreadyRegisteredException.forInvitation()
         : error;
     }
@@ -188,8 +188,11 @@ export class AccountProvisioningService {
   }
 }
 
-/** A concurrent invitation or sign-up claimed the email between the check and the insert. */
-function isEmailUniqueViolation(error: unknown): boolean {
+/**
+ * A concurrent invitation or sign-up claimed the email between the check and the insert. When both
+ * invited the same address they also share one auth user, and then `user_id` may be reported first.
+ */
+function isAccountUniqueViolation(error: unknown): boolean {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
     error.code !== 'P2002'
@@ -200,8 +203,9 @@ function isEmailUniqueViolation(error: unknown): boolean {
   const meta: Record<string, unknown> = error.meta ?? {};
   const adapterError = meta.driverAdapterError as
     { cause?: { constraint?: unknown } } | undefined;
-  return JSON.stringify([
+  const described = JSON.stringify([
     meta.target,
     adapterError?.cause?.constraint,
-  ]).includes('email');
+  ]);
+  return described.includes('email') || described.includes('user_id');
 }
