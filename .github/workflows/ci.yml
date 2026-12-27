@@ -42,7 +42,8 @@ jobs:
       # The integration tests expect the tables and the base rows.
       - run: npm run migrate:deploy
       - run: npm run seed
-      - run: npm test
+      # The second reporter names each failing test in the summary of the run.
+      - run: npm test -- --reporters=default --reporters=github-actions
       - run: npm run build
       - run: npm run prisma:validate
 
