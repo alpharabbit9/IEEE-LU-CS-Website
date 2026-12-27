@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'phase/**']
   pull_request:
 
 jobs:
@@ -39,6 +39,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # The integration tests expect the tables and the base rows.
+      - run: npm run migrate:deploy
+      - run: npm run seed
       - run: npm test
       - run: npm run build
       - run: npm run prisma:validate
