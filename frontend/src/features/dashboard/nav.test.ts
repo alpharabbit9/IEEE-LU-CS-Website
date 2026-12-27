@@ -48,6 +48,14 @@ describe('visibleNavItems (ADM-04)', () => {
     ).toEqual(['Overview', 'Audit log', 'Applications']);
   });
 
+  it('shows a Department Admin only their own sections (ROLE-02)', () => {
+    const shown = (sections: string[] | null) =>
+      labels(visibleNavItems(DASHBOARD_NAV, ['partner.manage'], sections));
+    expect(shown(['SPONSORS'])).toEqual(['Overview', 'Sponsors']);
+    expect(shown([])).toEqual(['Overview']);
+    expect(shown(null)).toEqual(['Overview', 'Sponsors', 'Collaborations']);
+  });
+
   it('ignores permissions no item needs', () => {
     expect(labels(visibleNavItems(ITEMS, ['event.publish']))).toEqual([
       'Overview',
@@ -56,7 +64,7 @@ describe('visibleNavItems (ADM-04)', () => {
 });
 
 describe('DASHBOARD_NAV', () => {
-  it('lists Overview, Activity log (Phase 07), Admin accounts (Phase 06), Site details and Menus (settings.manage, Phase 09)', () => {
+  it('lists every built page with the permission it needs', () => {
     expect(
       DASHBOARD_NAV.map(({ href, label, permission }) => ({
         href,
@@ -65,6 +73,61 @@ describe('DASHBOARD_NAV', () => {
       })),
     ).toEqual([
       { href: '/dashboard', label: 'Overview', permission: null },
+      {
+        href: '/dashboard/events',
+        label: 'Events',
+        permission: 'event.read',
+      },
+      {
+        href: '/dashboard/gallery',
+        label: 'Gallery',
+        permission: 'gallery.manage',
+      },
+      {
+        href: '/dashboard/history',
+        label: 'History',
+        permission: 'history.manage',
+      },
+      {
+        href: '/dashboard/members',
+        label: 'Members',
+        permission: 'member.read',
+      },
+      {
+        href: '/dashboard/committee',
+        label: 'Executive Committee',
+        permission: 'position.manage',
+      },
+      {
+        href: '/dashboard/sponsors',
+        label: 'Sponsors',
+        permission: 'partner.manage',
+      },
+      {
+        href: '/dashboard/collaborations',
+        label: 'Collaborations',
+        permission: 'partner.manage',
+      },
+      {
+        href: '/dashboard/submissions',
+        label: 'Submissions',
+        permission: 'submission.review',
+      },
+      {
+        href: '/dashboard/certificates',
+        label: 'Certificates',
+        permission: 'certificate.issue',
+      },
+      {
+        href: '/dashboard/applications',
+        label: 'Applications',
+        permission: 'application.read',
+      },
+      {
+        href: '/dashboard/contact-messages',
+        label: 'Contact messages',
+        permission: 'contact.manage',
+      },
       {
         href: '/dashboard/audit',
         label: 'Activity log',
@@ -78,6 +141,21 @@ describe('DASHBOARD_NAV', () => {
       {
         href: '/dashboard/settings/general',
         label: 'Site details',
+        permission: 'settings.manage',
+      },
+      {
+        href: '/dashboard/settings/home',
+        label: 'Home page',
+        permission: 'settings.manage',
+      },
+      {
+        href: '/dashboard/settings/about',
+        label: 'About page',
+        permission: 'settings.manage',
+      },
+      {
+        href: '/dashboard/settings/statistics',
+        label: 'Impact numbers',
         permission: 'settings.manage',
       },
       {

@@ -25,43 +25,43 @@ Update only the **Status** column as work proceeds. `Complete` means the user ha
 | 07 | Audit Log Viewer | In progress |
 | 08 | Site Settings & Navigation — Backend | In progress |
 | 09 | Site Settings & Navigation — Dashboard, Header & Footer | In progress |
-| 10 | About Page | Not started |
-| 11 | Sponsors & Collaborations — Backend & Storage Foundation | Not started |
-| 12 | Sponsors & Collaborations — Frontend | Not started |
-| 13 | Contact Form & Email Service | Not started |
-| 14 | Join Applications — Backend | Not started |
-| 15 | Join Applications — Frontend & Integration | Not started |
-| 16 | Home Page, Part 1 | Not started |
-| 17 | Members — Backend | Not started |
-| 18 | Members — Admin Dashboard UI | Not started |
-| 19 | Members — Public Directory, Profile & /me | Not started |
-| 20 | Events — Backend Core | Not started |
-| 21 | Events — Frontend Core | Not started |
-| 22 | Event Registration — Backend | Not started |
-| 23 | Event Registration — Frontend & Integration | Not started |
-| 24 | Event Participation | Not started |
-| 25 | Organization — Backend | Not started |
-| 26 | Organization — Dashboard UI | Not started |
-| 27 | Organization — Public Pages & Member Journey | Not started |
-| 28 | Moderation & Achievements — Backend | Not started |
-| 29 | Moderation & Achievements — Frontend & Integration | Not started |
-| 30 | Certificates — Backend | Not started |
-| 31 | Certificates — Dashboard UI | Not started |
-| 32 | Certificates — Public Verification & Member Certificates | Not started |
-| 33 | Posts — Backend | Not started |
-| 34 | Posts — Frontend & Integration | Not started |
-| 35 | Projects / Innovations | Not started |
-| 36 | Publications | Not started |
-| 37 | Gallery — Backend | Not started |
-| 38 | Gallery — Frontend & Integration | Not started |
-| 39 | History Timeline | Not started |
-| 40 | Statistics & Impact Numbers | Not started |
-| 41 | Home & Dashboard Overview Completion | Not started |
-| 42 | SEO | Not started |
-| 43 | Dark Mode | Not started |
-| 44 | Accessibility & Performance Sweep | Not started |
-| 45 | Observability & Deployment | Not started |
-| 46 | Backups, Ownership & Handover | Not started |
+| 10 | About Page | In progress |
+| 11 | Sponsors & Collaborations — Backend & Storage Foundation | In progress |
+| 12 | Sponsors & Collaborations — Frontend | In progress |
+| 13 | Contact Form & Email Service | In progress |
+| 14 | Join Applications — Backend | In progress |
+| 15 | Join Applications — Frontend & Integration | In progress |
+| 16 | Home Page, Part 1 | In progress |
+| 17 | Members — Backend | In progress |
+| 18 | Members — Admin Dashboard UI | In progress |
+| 19 | Members — Public Directory, Profile & /me | In progress |
+| 20 | Events — Backend Core | In progress |
+| 21 | Events — Frontend Core | In progress |
+| 22 | Event Registration — Backend | In progress |
+| 23 | Event Registration — Frontend & Integration | In progress |
+| 24 | Event Participation | In progress |
+| 25 | Organization — Backend | In progress |
+| 26 | Organization — Dashboard UI | In progress |
+| 27 | Organization — Public Pages & Member Journey | In progress |
+| 28 | Moderation & Achievements — Backend | In progress |
+| 29 | Moderation & Achievements — Frontend & Integration | In progress |
+| 30 | Certificates — Backend | In progress |
+| 31 | Certificates — Dashboard UI | In progress |
+| 32 | Certificates — Public Verification & Member Certificates | In progress |
+| 33 | Posts — Backend | In progress |
+| 34 | Posts — Frontend & Integration | In progress |
+| 35 | Projects / Innovations | In progress |
+| 36 | Publications | In progress |
+| 37 | Gallery — Backend | In progress |
+| 38 | Gallery — Frontend & Integration | In progress |
+| 39 | History Timeline | In progress |
+| 40 | Statistics & Impact Numbers | In progress |
+| 41 | Home & Dashboard Overview Completion | In progress |
+| 42 | SEO | In progress |
+| 43 | Dark Mode | In progress |
+| 44 | Accessibility & Performance Sweep | In progress |
+| 45 | Observability & Deployment | In progress |
+| 46 | Backups, Ownership & Handover | In progress |
 
 ---
 

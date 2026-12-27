@@ -1,3 +1,5 @@
+import { visitorHeaders } from './visitor';
+
 /**
  * The browser → NestJS forwarder behind `app/api/proxy/[...path]` (RD-06, ADR 0006 §8). It only
  * forwards: no business logic. What it guarantees:
@@ -14,17 +16,27 @@ const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'x-request-id'];
 const FORWARDED_RESPONSE_HEADERS = [
   'content-type',
+  // The file name of a download.
+  'content-disposition',
   'x-request-id',
   'retry-after',
 ];
 const MAX_BODY_BYTES = 1_000_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * The largest file any endpoint takes (a 10 MB event report) plus the form around it, with time to
+ * reach storage. The API enforces the smaller limit of each endpoint.
+ */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 + 100_000;
+const UPLOAD_TIMEOUT_MS = 30_000;
 
 export interface ProxyDependencies {
   /** NestJS origin, for example http://localhost:4000. */
   apiBaseUrl: string;
   /** The signed-in user's access token, read from the cookie session; null when signed out. */
   getAccessToken: () => Promise<string | null>;
+  /** Proves to the API that the visitor address below comes from this server (ADR 0015 §3). */
+  sharedSecret?: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
 }
@@ -62,15 +74,20 @@ function isSameOrigin(request: Request): boolean {
   return origin !== null && origin === new URL(request.url).origin;
 }
 
+const isUpload = (request: Request) =>
+  request.headers.get('content-type')?.startsWith('multipart/form-data') ??
+  false;
+
 async function readBody(
   request: Request,
 ): Promise<ArrayBuffer | undefined | 'too-large'> {
   if (request.method === 'GET' || request.method === 'HEAD') return undefined;
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+  const limit = isUpload(request) ? MAX_UPLOAD_BYTES : MAX_BODY_BYTES;
+  if (Number(request.headers.get('content-length') ?? 0) > limit) {
     return 'too-large';
   }
   const body = await request.arrayBuffer();
-  return body.byteLength > MAX_BODY_BYTES ? 'too-large' : body;
+  return body.byteLength > limit ? 'too-large' : body;
 }
 
 export async function proxyToApi(
@@ -99,6 +116,8 @@ export async function proxyToApi(
     const value = request.headers.get(name);
     if (value !== null) headers.set(name, value);
   }
+  const visitor = visitorHeaders(request.headers, deps.sharedSecret);
+  for (const [name, value] of Object.entries(visitor)) headers.set(name, value);
   const token = await deps.getAccessToken();
   if (token) headers.set('authorization', `Bearer ${token}`);
 
@@ -113,7 +132,10 @@ export async function proxyToApi(
       body,
       redirect: 'manual',
       cache: 'no-store',
-      signal: AbortSignal.timeout(deps.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(
+        deps.timeoutMs ??
+          (isUpload(request) ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS),
+      ),
     });
   } catch (error) {
     const timedOut =

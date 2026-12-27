@@ -66,7 +66,7 @@ export function NavItemRow({
       <div className="flex shrink-0 items-center gap-xs">
         <Button
           variant="ghost"
-          className="px-sm"
+          size="icon"
           aria-label={`Move “${item.label}” up`}
           disabled={busy || index === 0}
           onClick={() => move(-1)}
@@ -75,7 +75,7 @@ export function NavItemRow({
         </Button>
         <Button
           variant="ghost"
-          className="px-sm"
+          size="icon"
           aria-label={`Move “${item.label}” down`}
           disabled={busy || index === siblings.length - 1}
           onClick={() => move(1)}
@@ -84,7 +84,7 @@ export function NavItemRow({
         </Button>
         <Button
           variant="ghost"
-          className="px-sm"
+          size="icon"
           aria-label={`${item.isVisible ? 'Hide' : 'Show'} “${item.label}”`}
           disabled={busy}
           onClick={toggle}
@@ -102,7 +102,7 @@ export function NavItemRow({
           trigger={
             <Button
               variant="ghost"
-              className="px-sm"
+              size="icon"
               aria-label={`Edit “${item.label}”`}
             >
               <Pencil aria-hidden strokeWidth={1.5} className={ICON} />

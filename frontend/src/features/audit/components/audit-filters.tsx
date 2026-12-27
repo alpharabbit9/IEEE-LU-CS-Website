@@ -2,9 +2,11 @@
 
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CARD } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { cn } from '@/lib/utils';
 import { ACTION_OPTIONS, ENTITY_OPTIONS } from '../labels';
 import type { AuditFilters as Filters } from '../types';
 
@@ -26,7 +28,10 @@ export function AuditFilters({
     <div
       role="search"
       aria-label="Filter the activity log"
-      className="grid grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end"
+      className={cn(
+        CARD,
+        'grid grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end p-md',
+      )}
     >
       <div className="flex flex-col gap-xs">
         <Label htmlFor="audit-actor">Who</Label>

@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-seed
+dist-e2e
+src/generated
+.email-sink
+.env
+.env.*
+# Real names and IEEE ids: never in an image.
+ieee_members.json

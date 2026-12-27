@@ -4,19 +4,22 @@ import type { Session } from '@/features/auth/types';
 import { ApiError } from '@/lib/api/api-error';
 import { apiRequest } from '@/lib/api/server-client';
 import { getAccessToken, isSignedIn } from '@/lib/auth/session';
+import { hasAdminRole } from './roles';
 
-/**
- * The roles that open the dashboard (ADM-04). This only decides whether the shell renders: every
- * dashboard API call is still authorised by NestJS from the database (Architecture.md §72).
- */
-export const ADMIN_ROLES: readonly string[] = [
-  'DEPARTMENT_ADMIN',
+/** Roles that administer every section (backend `CHAPTER_WIDE_ROLES`). */
+const CHAPTER_WIDE_ROLES: readonly string[] = [
   'EXECUTIVE_ADMIN',
   'SUPER_ADMIN',
 ];
 
-export function hasAdminRole(roles: readonly string[]): boolean {
-  return roles.some((role) => ADMIN_ROLES.includes(role));
+/** The content sections an admin works in; null means all of them (ROLE-02). */
+export function adminSections({
+  roles,
+  scopes,
+}: Pick<Session, 'roles' | 'scopes'>): readonly string[] | null {
+  return roles.some((role) => CHAPTER_WIDE_ROLES.includes(role))
+    ? null
+    : scopes;
 }
 
 export type DashboardAccess =

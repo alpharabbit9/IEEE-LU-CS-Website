@@ -26,6 +26,9 @@ export function requestLogging(logger: JsonLogger) {
           method: req.method,
           route: requestPath(req),
           status_code: res.statusCode,
+          error_code: res.locals.errorCode as string | undefined,
+          // An internal id, no personal data; undefined for visitors.
+          user_id: req.principal?.userId,
           response_time_ms: Math.round(elapsedMs * 10) / 10,
         }),
       );

@@ -69,9 +69,7 @@ export function RemoveRoleDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger
-        render={
-          <Button variant="destructive" className="px-sm py-xs type-small" />
-        }
+        render={<Button variant="destructive" size="sm" />}
         aria-label={`Remove the ${label} role from ${account.fullName}`}
       >
         Remove

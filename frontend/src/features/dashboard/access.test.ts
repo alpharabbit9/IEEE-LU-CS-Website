@@ -3,7 +3,8 @@ import type { Session } from '@/features/auth/types';
 import { ApiError } from '@/lib/api/api-error';
 import { apiRequest } from '@/lib/api/server-client';
 import { getAccessToken, isSignedIn } from '@/lib/auth/session';
-import { getDashboardAccess, hasAdminRole } from './access';
+import { getDashboardAccess } from './access';
+import { hasAdminRole } from './roles';
 
 // redirect() and forbidden() end rendering by throwing; the mocks throw something recognisable.
 jest.mock('next/navigation', () => ({

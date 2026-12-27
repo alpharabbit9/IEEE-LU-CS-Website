@@ -13,6 +13,7 @@ import { AllExceptionsFilter } from './all-exceptions.filter.js';
 function run(exception: unknown) {
   const json = jest.fn();
   const response = {
+    locals: {},
     status: jest.fn().mockReturnThis(),
     json,
     getHeader: () => 'req-12345678',

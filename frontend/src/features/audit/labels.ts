@@ -30,6 +30,20 @@ export const ENTITY_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'member', label: 'Member records' },
   { value: 'user_role', label: 'Roles' },
   { value: 'admin_scopes', label: 'Admin sections' },
+  { value: 'partner', label: 'Sponsors and collaborations' },
+  { value: 'event', label: 'Events' },
+  { value: 'event_category', label: 'Event categories' },
+  { value: 'position', label: 'Positions' },
+  { value: 'session', label: 'Sessions' },
+  { value: 'position_title', label: 'Position titles' },
+  { value: 'achievement', label: 'Achievements' },
+  { value: 'certificate', label: 'Certificates' },
+  { value: 'team', label: 'Teams' },
+  { value: 'application', label: 'Applications' },
+  { value: 'contact_message', label: 'Contact messages' },
+  { value: 'site_setting', label: 'Website settings' },
+  { value: 'navigation_item', label: 'Menu links' },
+  { value: 'navigation_order', label: 'Menu order' },
 ];
 
 const VERBS: Record<string, string> = {
@@ -51,7 +65,42 @@ const RECORDS: Record<string, string> = {
   member: 'the member record',
   user_role: 'a role',
   admin_scopes: 'the admin sections',
+  partner: 'the partner',
+  event: 'the event',
+  event_category: 'the event category',
+  position: 'the position',
+  session: 'the session',
+  position_title: 'the position title',
+  team: 'the team',
+  achievement: 'the achievement',
+  certificate: 'a certificate',
+  post: 'the post',
+  project: 'the project',
+  publication: 'the publication',
+  gallery_album: 'the album',
+  gallery_item: 'the photo or video',
+  history_entry: 'the history entry',
+  application: 'an application to join',
+  contact_message: 'a contact message',
+  site_setting: 'the website settings',
+  navigation_item: 'a menu link',
+  navigation_order: 'the order of a menu',
 };
+
+/** Records with a name of their own: "Changed the partner Acme", not "… of Acme". */
+const NAMED_RECORDS = new Set([
+  'partner',
+  'event',
+  'event_category',
+  'position',
+  'session',
+  'position_title',
+  'team',
+  'achievement',
+  'post',
+  'project',
+  'publication',
+]);
 
 const FIELDS: Record<string, string> = {
   role: 'Role',
@@ -66,10 +115,43 @@ const FIELDS: Record<string, string> = {
   studentId: 'Student ID',
   ieeeId: 'IEEE ID',
   bio: 'Bio',
+  photoUrl: 'Photo',
+  links: 'Links',
+  joiningDate: 'Joining date',
+  alumniSince: 'Alumni since',
+  ieeeMembershipStatus: 'IEEE membership',
+  ieeeCsMembershipStatus: 'IEEE Computer Society membership',
+  privateDetails: 'Private details',
+  logoUrl: 'Logo',
+  isFeatured: 'Featured',
+  startAt: 'Start',
+  endAt: 'End',
+  isOnline: 'Online',
+  onlineUrl: 'Link to join',
+  bannerUrl: 'Banner',
+  reportContent: 'Report',
+  reportFileUrl: 'Report PDF',
+  isActive: 'In use',
+  member: 'Member',
+  team: 'Team',
+  session: 'Session',
+  startDate: 'First day',
+  endDate: 'Last day',
+  responsibilities: 'Responsibilities',
+  isCurrent: 'Current session',
+  level: 'Row on the team page',
+  showParticipants: 'Names on the event page',
+  participants: 'Participants',
+  registrationEnabled: 'Registration',
+  registrationOpenAt: 'Registration opens',
+  registrationCloseAt: 'Registration closes',
+  capacity: 'Number of places',
+  registrationFields: 'Questions of the registration form',
 };
 
 const VIAS: Record<string, string> = {
   'admin-invite': 'Admin invitation',
+  dashboard: 'Members page',
 };
 
 /** "fullName" / "full_name" / "full-name" → "Full name". */
@@ -141,6 +223,9 @@ export function describeEntry(entry: AuditEntry): string {
 
   const verb = VERBS[entry.action] ?? humanize(entry.action);
   const record = RECORDS[entry.entityType] ?? 'a record';
+  if (subject && NAMED_RECORDS.has(entry.entityType)) {
+    return `${verb} ${record} ${subject}`;
+  }
   return subject ? `${verb} ${record} of ${subject}` : `${verb} ${record}`;
 }
 
@@ -151,16 +236,12 @@ export function describeChange(change: AuditChange): {
 } {
   const label = fieldLabel(change.field);
   if (change.redacted) return { label, text: 'changed (hidden for privacy)' };
+  // The API names the private fields that changed, never what they hold (ADR 0019 §7).
+  if (change.field === 'privateDetails' && change.after) {
+    const names = change.after.split(', ').map(fieldLabel).join(', ');
+    return { label, text: `${names} changed (hidden for privacy)` };
+  }
   const before = change.before === null ? 'not set' : valueText(change.before);
   const after = change.after === null ? 'not set' : valueText(change.after);
   return { label, text: `${before} → ${after}` };
-}
-
-const DATE_TIME = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-export function formatWhen(iso: string): string {
-  return DATE_TIME.format(new Date(iso));
 }

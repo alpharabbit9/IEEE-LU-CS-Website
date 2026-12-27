@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { DesktopNav } from '@/components/navigation/desktop-nav';
 import { HeaderAuthControl } from '@/components/navigation/header-auth-control';
 import { MobileNav } from '@/components/navigation/mobile-nav';
+import { ThemeToggle } from '@/features/theme/components/theme-toggle';
 import type { NavItem } from '@/features/settings/types';
 
 interface SiteHeaderProps {
@@ -25,11 +26,12 @@ export function SiteHeader({ signedIn, chapterName, items }: SiteHeaderProps) {
             width={500}
             height={175}
             priority
-            className="h-2xl lg:h-3xl w-auto"
+            className="h-2xl w-auto max-[359px]:h-xl lg:h-3xl"
           />
         </Link>
-        <div className="flex items-center gap-md">
+        <div className="flex items-center gap-sm lg:gap-md">
           <DesktopNav items={items} />
+          <ThemeToggle className="text-inverse max-lg:hidden" />
           <HeaderAuthControl signedIn={signedIn} />
           <MobileNav items={items} />
         </div>

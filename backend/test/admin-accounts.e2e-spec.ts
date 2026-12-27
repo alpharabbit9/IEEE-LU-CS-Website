@@ -494,7 +494,11 @@ describe('Admin accounts: /api/v1/admin/accounts', () => {
         h.call(sue, 'delete', `${rolesPath(superAdmin)}/SUPER_ADMIN`),
       ]);
 
-      expect(results.map((r) => r.status).sort()).toEqual([200, 422]);
+      // The loser is refused either way: as the last Super Admin (422), or, when the winner's change
+      // lands before the loser is authorised, as no longer a Super Admin (403).
+      const [won, lost] = results.map((r) => r.status).sort();
+      expect(won).toBe(200);
+      expect([403, 422]).toContain(lost);
       expect(
         await h.prisma.userRole.count({
           where: { role: { code: 'SUPER_ADMIN' } },

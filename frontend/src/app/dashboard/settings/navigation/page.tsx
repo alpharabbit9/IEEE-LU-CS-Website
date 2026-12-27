@@ -5,7 +5,7 @@ import { NavigationView } from '@/features/settings/components/navigation-view';
 import { SETTINGS_MANAGE_PERMISSION } from '@/features/settings/permissions';
 
 export const metadata: Metadata = {
-  title: 'Menus · Dashboard · IEEE CS LU SB Chapter',
+  title: 'Menus',
 };
 
 /**

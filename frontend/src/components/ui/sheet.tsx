@@ -4,6 +4,7 @@ import { Dialog as SheetPrimitive } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { buttonClassName } from './button';
 
 /**
  * shadcn Sheet (base-nova) on Base UI's Dialog, restyled to the tokens (ADR 0007 §1). Base UI
@@ -22,7 +23,7 @@ export function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('type-h4 text-primary', className)}
+      className={cn('pr-2xl type-h3 text-primary', className)}
       {...props}
     />
   );
@@ -44,10 +45,10 @@ interface SheetContentProps extends Omit<
 }
 
 const SIDES = {
-  full: 'inset-x-0 w-full data-ending-style:opacity-0 data-starting-style:opacity-0 transition-opacity',
-  left: 'left-0 w-72 data-ending-style:-translate-x-full data-starting-style:-translate-x-full',
+  full: 'inset-x-0 w-full p-lg data-ending-style:opacity-0 data-starting-style:opacity-0 transition-opacity',
+  left: 'left-0 w-72 p-md data-ending-style:-translate-x-full data-starting-style:-translate-x-full',
   right:
-    'right-0 w-full max-w-md data-ending-style:translate-x-full data-starting-style:translate-x-full',
+    'right-0 w-full max-w-120 p-lg data-ending-style:translate-x-full data-starting-style:translate-x-full',
 } as const;
 
 export function SheetContent({
@@ -66,8 +67,8 @@ export function SheetContent({
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 z-50 flex h-full flex-col gap-md overflow-y-auto',
-          'bg-surface-card p-md text-primary shadow-lg',
+          'fixed inset-y-0 z-50 flex h-full flex-col gap-lg overflow-y-auto',
+          'bg-surface-card text-primary shadow-lg',
           'transition-transform duration-slow ease-out',
           SIDES[side],
           className,
@@ -78,7 +79,11 @@ export function SheetContent({
         {/* Touch screen readers need a real control to leave a modal (Base UI Dialog docs). */}
         <SheetPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-md right-md inline-flex size-10 items-center justify-center rounded-sm text-secondary transition-colors duration-fast hover:bg-page hover:text-primary"
+          className={buttonClassName(
+            'ghost',
+            'absolute top-md right-md',
+            'icon',
+          )}
         >
           <X aria-hidden strokeWidth={1.5} className="size-5" />
         </SheetPrimitive.Close>

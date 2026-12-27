@@ -6,7 +6,12 @@ import {
   MemberLookupService,
 } from '../../members/member-lookup.service.js';
 import { AuditEntityType, AuditSystemSource } from '../audit-actions.js';
-import { computeChanges, readSource, readVia } from './audit-changes.js';
+import {
+  computeChanges,
+  readSource,
+  readSubject,
+  readVia,
+} from './audit-changes.js';
 import type {
   AuditActorDto,
   AuditLogDto,
@@ -126,14 +131,16 @@ export class AuditLogsService {
 
     return rows.map((row, index) => {
       const key = subjectKeys[index];
-      const subject = key ? lookup(key, byUser, byMember) : undefined;
+      const subject = key
+        ? lookup(key, byUser, byMember)?.fullName
+        : readSubject(row.afterData);
       return {
         id: row.id,
         createdAt: row.createdAt.toISOString(),
         action: row.action,
         entityType: row.entityType,
         actor: actorOf(row, byUser),
-        subject: subject ? { name: subject.fullName } : null,
+        subject: subject ? { name: subject } : null,
         via: readVia(row.afterData),
         changes: computeChanges(row.beforeData, row.afterData),
       };

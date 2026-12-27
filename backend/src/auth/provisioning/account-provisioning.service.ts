@@ -12,7 +12,12 @@ import {
 import { EmailAlreadyRegisteredException } from '../../common/errors/app-exceptions.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { AccountDirectoryService } from '../../members/account-directory.service.js';
+import {
+  type ApplicantDetails,
+  ApplicantMembersService,
+} from '../../members/applicant-members.service.js';
 import { MembersService } from '../../members/members.service.js';
+import { normalizeIeeeId } from '../../members/roster-identity.js';
 import { SupabaseAdminService } from '../supabase-admin.service.js';
 
 /** Invited people are current chapter members; status never grants access (ADR 0008 §5). */
@@ -27,7 +32,15 @@ export interface ProvisionAccountInput {
   scopes: readonly string[];
   /** The auth user id of the administrator who sends the invitation. */
   invitedBy: string;
+  /** Present when an application is approved: a matching roster member is completed instead. */
+  applicant?: ApplicantDetails;
 }
+
+/** More database work that must succeed or fail together with the account. */
+type AlongWithAccount = (
+  tx: Prisma.TransactionClient,
+  account: ProvisionedAccount,
+) => Promise<void>;
 
 export interface ProvisionedAccount {
   memberId: string;
@@ -51,6 +64,7 @@ export class AccountProvisioningService {
     private readonly roles: RoleAssignmentService,
     private readonly scopes: AdminScopeService,
     private readonly supabaseAdmin: SupabaseAdminService,
+    private readonly applicants: ApplicantMembersService,
     config: ConfigService<EnvironmentVariables, true>,
   ) {
     const origin = config.get('FRONTEND_ORIGIN', { infer: true });
@@ -59,11 +73,15 @@ export class AccountProvisioningService {
 
   async provisionAccount(
     input: ProvisionAccountInput,
+    alongWithAccount?: AlongWithAccount,
   ): Promise<ProvisionedAccount> {
     // Everything that can be refused is refused before Supabase sends an email.
     assertScopesFitRole(input.roleCode, input.scopes);
     await this.scopes.assertKnownDomains(input.scopes);
-    if (await this.directory.isEmailInUse(input.email)) {
+    const existingId = input.applicant
+      ? await this.applicants.findExisting({ ...input, ...input.applicant })
+      : null;
+    if (!existingId && (await this.directory.isEmailInUse(input.email))) {
       throw EmailAlreadyRegisteredException.forInvitation();
     }
 
@@ -73,7 +91,11 @@ export class AccountProvisioningService {
     );
     try {
       const memberId = await this.prisma.$transaction(
-        (tx) => this.recordAccount(tx, userId, input),
+        async (tx) => {
+          const id = await this.recordAccount(tx, userId, input, existingId);
+          await alongWithAccount?.(tx, { memberId: id, userId });
+          return id;
+        },
         { timeout: MULTI_STEP_TRANSACTION_TIMEOUT_MS },
       );
       return { memberId, userId };
@@ -89,20 +111,19 @@ export class AccountProvisioningService {
     tx: Prisma.TransactionClient,
     userId: string,
     input: ProvisionAccountInput,
+    existingId: string | null,
   ): Promise<string> {
     const actor = { userId: input.invitedBy };
-    const member = await this.members.createMember(
-      {
-        fullName: input.fullName,
-        membershipStatusCode: INVITED_MEMBERSHIP_STATUS,
+    const memberId = existingId ?? (await this.createMember(tx, userId, input));
+    if (existingId && input.applicant) {
+      await this.applicants.link(
+        tx,
+        existingId,
         userId,
-        email: input.email,
-        actor,
-        via: 'admin-invite',
-        statusReason: 'Invited by an administrator.',
-      },
-      tx,
-    );
+        { ...input, ...input.applicant },
+        input.invitedBy,
+      );
+    }
     await this.roles.assign(tx, {
       userId,
       roleCode: RoleCode.MEMBER,
@@ -124,11 +145,38 @@ export class AccountProvisioningService {
         actor,
       });
     }
+    return memberId;
+  }
+
+  private async createMember(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    { applicant, ...input }: ProvisionAccountInput,
+  ): Promise<string> {
+    const member = await this.members.createMember(
+      {
+        ...applicant,
+        ieeeId: applicant?.ieeeId ? normalizeIeeeId(applicant.ieeeId) : null,
+        fullName: input.fullName,
+        membershipStatusCode: INVITED_MEMBERSHIP_STATUS,
+        userId,
+        email: input.email,
+        actor: { userId: input.invitedBy },
+        via: applicant ? 'application' : 'admin-invite',
+        statusReason: applicant
+          ? 'Application approved.'
+          : 'Invited by an administrator.',
+      },
+      tx,
+    );
     return member.id;
   }
 
   private async removeInvitedAuthUser(userId: string): Promise<void> {
     try {
+      // Inviting an address twice yields the same auth user. When two administrators act at the
+      // same moment, the one who came second must not delete the account of the one who won.
+      if (await this.directory.isAccountLinked(userId)) return;
       await this.supabaseAdmin.deleteUser(userId);
     } catch (error) {
       // The invitation email is out, but its link leads to an account the API answers 401 for,

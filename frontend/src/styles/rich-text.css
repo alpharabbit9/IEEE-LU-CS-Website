@@ -1,0 +1,108 @@
+/*
+ * Sanitised rich text from the dashboard editor (ADR 0012 §1). Colours are inherited so the same
+ * markup works on a card, the page, an orange or a near-black panel.
+ */
+.rich-text > * + * {
+  margin-top: var(--space-md);
+}
+.rich-text :is(h3, h4) {
+  text-wrap: balance;
+}
+.rich-text h3 {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-leading);
+  font-weight: var(--type-h3-weight);
+}
+.rich-text h4 {
+  font-size: var(--type-h4-size);
+  line-height: var(--type-h4-leading);
+  font-weight: var(--type-h4-weight);
+}
+.rich-text > * + :is(h3, h4) {
+  margin-top: var(--space-lg);
+}
+.rich-text p {
+  text-wrap: pretty;
+}
+.rich-text strong {
+  font-weight: 600;
+}
+.rich-text :is(ul, ol) {
+  display: grid;
+  gap: var(--space-sm);
+  padding-left: var(--space-lg);
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text li::marker {
+  color: var(--rich-text-accent, var(--primary-500));
+}
+/* Numerals are text, so they keep the readable ink instead of the accent (design.md §10). */
+.rich-text ol > li::marker {
+  color: currentColor;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rich-text blockquote {
+  border-left: 2px solid var(--rich-text-accent, var(--primary-500));
+  padding-left: var(--space-md);
+}
+.rich-text a {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--rich-text-accent, var(--primary-500));
+  text-underline-offset: 4px;
+}
+/* An article: a reading size, code and pictures (ADR 0032 §3). */
+.article-body h2 {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-leading);
+  font-weight: var(--type-h2-weight);
+}
+.article-body > * + h2 {
+  margin-top: var(--space-xl);
+}
+.article-body :is(p, li, blockquote) {
+  overflow-wrap: anywhere;
+}
+.article-body :is(pre, code) {
+  font-family:
+    ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--type-small-size);
+}
+.article-body :not(pre) > code {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  padding: 1px var(--space-xs);
+}
+.article-body pre {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  padding: var(--space-md);
+  line-height: var(--type-body-leading);
+  white-space: pre;
+}
+.article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 80vh;
+  margin-inline: auto;
+  border-radius: var(--radius-md);
+}
+.article-body img.ProseMirror-selectednode {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+.article-body hr {
+  border: 0;
+  border-top: var(--border-width) solid var(--border-strong);
+}

@@ -32,6 +32,23 @@ export const AuditEntityType = {
   NAVIGATION_ITEM: 'navigation_item',
   /** One sibling group's order; entity id = `<LOCATION>` or `<LOCATION>/<parent id>`. */
   NAVIGATION_ORDER: 'navigation_order',
+  PARTNER: 'partner',
+  CONTACT_MESSAGE: 'contact_message',
+  APPLICATION: 'application',
+  EVENT: 'event',
+  EVENT_CATEGORY: 'event_category',
+  SESSION: 'session',
+  TEAM: 'team',
+  POSITION_TITLE: 'position_title',
+  POSITION: 'position',
+  ACHIEVEMENT: 'achievement',
+  CERTIFICATE: 'certificate',
+  POST: 'post',
+  PROJECT: 'project',
+  PUBLICATION: 'publication',
+  GALLERY_ALBUM: 'gallery_album',
+  GALLERY_ITEM: 'gallery_item',
+  HISTORY_ENTRY: 'history_entry',
 } as const;
 
 export type AuditEntityType =

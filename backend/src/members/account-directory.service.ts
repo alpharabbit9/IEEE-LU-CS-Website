@@ -110,6 +110,15 @@ export class AccountDirectoryService {
     });
     return owner !== null;
   }
+
+  /** Whether any member row, removed ones included, holds this auth user id. */
+  async isAccountLinked(userId: string): Promise<boolean> {
+    const owner = await this.prisma.member.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    return owner !== null;
+  }
 }
 
 function accountWhere(query: ListAccountsQuery): Prisma.MemberWhereInput {

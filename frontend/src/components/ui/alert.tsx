@@ -30,13 +30,13 @@ export function Alert({ variant, children, className }: AlertProps) {
     <div
       role={variant === 'error' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-sm rounded-sm border px-md py-sm type-small',
+        'flex items-start gap-sm rounded-sm border px-md py-sm type-small text-pretty',
         tone,
         className,
       )}
     >
-      <Icon aria-hidden className="mt-xs size-4 shrink-0" strokeWidth={1.5} />
-      <div>{children}</div>
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+      <div className="min-w-0 break-words">{children}</div>
     </div>
   );
 }

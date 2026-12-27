@@ -2,6 +2,8 @@
 
 import { Users } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyList } from '@/components/shared/empty-list';
+import { PageHeader } from '@/components/shared/page-header';
 import { Pagination } from '@/components/shared/pagination';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,16 +39,10 @@ export function AdminAccountsView({ selfId }: { selfId: string }) {
   return (
     <ToastProvider>
       <div className="flex flex-col gap-lg">
-        <div className="flex flex-col items-start justify-between gap-md sm:flex-row sm:items-end">
-          <div className="flex flex-col gap-xs">
-            <h1 className="type-h1 text-primary">Admin accounts</h1>
-            <p className="type-body text-secondary">
-              Give members an admin role, choose the sections a Department Admin
-              manages, or invite someone new.
-            </p>
-          </div>
-          <InviteAdminDialog />
-        </div>
+        <PageHeader title="Admin accounts" action={<InviteAdminDialog />}>
+          Give members an admin role, choose the sections a Department Admin
+          manages, or invite someone new.
+        </PageHeader>
 
         <AccountsToolbar
           search={params.search}
@@ -73,16 +69,7 @@ export function AdminAccountsView({ selfId }: { selfId: string }) {
         )}
 
         {accounts.data && accounts.data.total === 0 && (
-          <div className="flex flex-col items-center gap-sm rounded-md border border-border bg-surface-card px-lg py-3xl text-center shadow-sm">
-            <Users
-              aria-hidden
-              strokeWidth={1.5}
-              className="size-8 text-muted"
-            />
-            <p className="type-body text-muted">
-              No accounts match these filters.
-            </p>
-          </div>
+          <EmptyList icon={Users}>No accounts match these filters.</EmptyList>
         )}
 
         {accounts.data && accounts.data.total > 0 && (

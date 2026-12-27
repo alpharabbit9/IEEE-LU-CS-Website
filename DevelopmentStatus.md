@@ -1,6 +1,6 @@
 # Development Status — IEEE CS LU SB Chapter Website
 
-> Last updated: 2026-11-30. `plan.md` is authoritative for phase order, scope, and acceptance criteria. This file is the detailed implementation/progress record. A phase remains **In progress** until the user accepts it; implementation and automated verification evidence do not imply acceptance. `plan.md` and this tracker must always show the same phase status.
+> Last updated: 2026-12-27. `plan.md` is authoritative for phase order, scope, and acceptance criteria. This file is the detailed implementation/progress record. A phase remains **In progress** until the user accepts it; implementation and automated verification evidence do not imply acceptance. `plan.md` and this tracker must always show the same phase status.
 >
 > Visual review is user-owned. Historical screenshots or screenshot-related notes below are retained only as implementation history; Claude Code must not capture, inspect, compare, or assess screenshots. Current UI review state is recorded separately from automated test status.
 
@@ -8,53 +8,76 @@
 
 | # | Phase | Status | Progress note |
 |---|---|---|---|
-| 00 | Project Foundation & Document Reconciliation | In progress | Implementation reported; phase report missing; user acceptance pending |
+| 00 | Project Foundation & Document Reconciliation | In progress | Implementation reported; report written afterwards on 2026-12-27; user acceptance pending |
 | 01 | Design System & App Shell | In progress | Implementation and automated verification reported; user visual review/acceptance pending |
 | 02 | Database Foundation | In progress | Implementation and automated verification reported; user acceptance pending |
 | 03 | Access Control & Auth Backend | In progress | Implementation and automated verification reported 2026-11-23; NC-06 confirmed by a real ES256 token on 2026-11-25 (Phase 04); user acceptance pending |
 | 04 | Auth Frontend & Integration | In progress | Implementation and automated verification reported 2026-11-24, widened by the user to roster-gated sign-up (ADR 0006); signed-in journey verified against the real Supabase dev project 2026-11-25; visual review and acceptance pending |
-| 05 | Dashboard Shell & Route Protection | In progress | Implementation and automated verification reported 2026-11-25 (ADR 0007); Member → 403 browser test pending a MEMBER-only dev account; visual review and acceptance pending |
-| 06 | Admin Accounts & Role Assignment | In progress | Implementation and automated verification reported 2026-11-27 (ADR 0008); real invite email round trip and restricted-admin browser test pending user setup; visual review and acceptance pending |
-| 07 | Audit Log Viewer | In progress | Implementation and automated verification reported 2026-11-30 (ADR 0009); signed-in browser journey pending (E2E_ADMIN_* / E2E_MEMBER_* dev accounts); visual review and acceptance pending |
+| 05 | Dashboard Shell & Route Protection | In progress | Implementation and automated verification reported 2026-11-25 (ADR 0007); Member → 403 browser test passes since 2026-12-27 (local test accounts); visual review and acceptance pending |
+| 06 | Admin Accounts & Role Assignment | In progress | Implementation and automated verification reported 2026-11-27 (ADR 0008); restricted-admin browser test passes since 2026-12-27 (local test accounts); real invite email round trip pending; visual review and acceptance pending |
+| 07 | Audit Log Viewer | In progress | Implementation and automated verification reported 2026-11-30 (ADR 0009); signed-in browser journey passes since 2026-12-27 (local test accounts); visual review and acceptance pending |
 | 08 | Site Settings & Navigation — Backend | In progress | Implementation and automated verification reported 2026-12-01 (ADR 0010); backend only, no visual review; acceptance pending |
 | 09 | Site Settings & Navigation — Dashboard, Header & Footer | In progress | Implementation and automated verification reported 2026-12-01 (ADR 0011); visual review and acceptance pending |
-| 10 | About Page | Not started | Not started |
-| 11 | Sponsors & Collaborations — Backend & Storage Foundation | Not started | Not started |
-| 12 | Sponsors & Collaborations — Frontend | Not started | Not started |
-| 13 | Contact Form & Email Service | Not started | Not started |
-| 14 | Join Applications — Backend | Not started | Not started |
-| 15 | Join Applications — Frontend & Integration | Not started | Not started |
-| 16 | Home Page, Part 1 | Not started | Not started |
-| 17 | Members — Backend | Not started | Not started |
-| 18 | Members — Admin Dashboard UI | Not started | Not started |
-| 19 | Members — Public Directory, Profile & /me | Not started | Not started |
-| 20 | Events — Backend Core | Not started | Not started |
-| 21 | Events — Frontend Core | Not started | Not started |
-| 22 | Event Registration — Backend | Not started | Not started |
-| 23 | Event Registration — Frontend & Integration | Not started | Not started |
-| 24 | Event Participation | Not started | Not started |
-| 25 | Organization — Backend | Not started | Not started |
-| 26 | Organization — Dashboard UI | Not started | Not started |
-| 27 | Organization — Public Pages & Member Journey | Not started | Not started |
-| 28 | Moderation & Achievements — Backend | Not started | Not started |
-| 29 | Moderation & Achievements — Frontend & Integration | Not started | Not started |
-| 30 | Certificates — Backend | Not started | Not started |
-| 31 | Certificates — Dashboard UI | Not started | Not started |
-| 32 | Certificates — Public Verification & Member Certificates | Not started | Not started |
-| 33 | Posts — Backend | Not started | Not started |
-| 34 | Posts — Frontend & Integration | Not started | Not started |
-| 35 | Projects / Innovations | Not started | Not started |
-| 36 | Publications | Not started | Not started |
-| 37 | Gallery — Backend | Not started | Not started |
-| 38 | Gallery — Frontend & Integration | Not started | Not started |
-| 39 | History Timeline | Not started | Not started |
-| 40 | Statistics & Impact Numbers | Not started | Not started |
-| 41 | Home & Dashboard Overview Completion | Not started | Not started |
-| 42 | SEO | Not started | Not started |
-| 43 | Dark Mode | Not started | Not started |
-| 44 | Accessibility & Performance Sweep | Not started | Not started |
-| 45 | Observability & Deployment | Not started | Not started |
-| 46 | Backups, Ownership & Handover | Not started | Not started |
+| 10 | About Page | In progress | Implemented and tested 2026-12-26 (ADR 0012); user review and acceptance pending |
+| 11 | Sponsors & Collaborations — Backend & Storage Foundation | In progress | Implemented and tested 2026-12-26 (ADR 0013); user review and acceptance pending |
+| 12 | Sponsors & Collaborations — Frontend | In progress | Implemented and tested 2026-12-26 (ADR 0014); user review and acceptance pending |
+| 13 | Contact Form & Email Service | In progress | Implemented and tested 2026-12-26 (ADR 0015); user review and acceptance pending |
+| 14 | Join Applications — Backend | In progress | Implemented and tested 2026-12-26 (ADR 0016); backend only; user review and acceptance pending |
+| 15 | Join Applications — Frontend & Integration | In progress | Implemented and tested 2026-12-26 (ADR 0017); user review and acceptance pending |
+| 16 | Home Page, Part 1 | In progress | Implemented and tested 2026-12-26 (ADR 0018); hero photo missing (NC-04); user review and acceptance pending |
+| 17 | Members — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0019); backend only; user acceptance pending |
+| 18 | Members — Admin Dashboard UI | In progress | Implemented and tested 2026-12-27 (ADR 0020); user visual review and acceptance pending |
+| 19 | Members — Public Directory, Profile & /me | In progress | Implemented and tested 2026-12-27 (ADR 0020); user visual review and acceptance pending |
+| 20 | Events — Backend Core | In progress | Implemented and tested 2026-12-27 (ADR 0021); backend only; user acceptance pending |
+| 21 | Events — Frontend Core | In progress | Implemented and tested 2026-12-27 (ADR 0023); user visual review and acceptance pending |
+| 22 | Event Registration — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0024); backend only; user acceptance pending |
+| 23 | Event Registration — Frontend & Integration | In progress | Implemented and tested 2026-12-27 (ADR 0024); user visual review and acceptance pending |
+| 24 | Event Participation | In progress | Implemented and tested 2026-12-27 (ADR 0025); user visual review and acceptance pending |
+| 25 | Organization — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0026); backend only; user acceptance pending |
+| 26 | Organization — Dashboard UI | In progress | Implemented and tested 2026-12-27 (ADR 0026); user visual review and acceptance pending |
+| 27 | Organization — Public Pages & Member Journey | In progress | Implemented and tested 2026-12-27 (ADR 0027); user visual review and acceptance pending |
+| 28 | Moderation & Achievements — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0028); backend only; user acceptance pending |
+| 29 | Moderation & Achievements — Frontend & Integration | In progress | Implemented and tested 2026-12-27 (ADR 0029); user visual review and acceptance pending |
+| 30 | Certificates — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0030); backend only; user acceptance pending |
+| 31 | Certificates — Dashboard UI | In progress | Implemented and tested 2026-12-27 (ADR 0031); user visual review and acceptance pending |
+| 32 | Certificates — Public Verification & Member Certificates | In progress | Implemented and tested 2026-12-27 (ADR 0031); user visual review and acceptance pending |
+| 33 | Posts — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0032); backend only; user acceptance pending |
+| 34 | Posts — Frontend & Integration | In progress | Implemented and tested 2026-12-27 (ADR 0032); user visual review and acceptance pending |
+| 35 | Projects / Innovations | In progress | Implemented and tested 2026-12-27 (ADR 0033); user visual review and acceptance pending |
+| 36 | Publications | In progress | Implemented and tested 2026-12-27 (ADR 0034); user visual review and acceptance pending |
+| 37 | Gallery — Backend | In progress | Implemented and tested 2026-12-27 (ADR 0035); backend only; user acceptance pending |
+| 38 | Gallery — Frontend & Integration | In progress | Implemented and tested 2026-12-27 (ADR 0035); user visual review and acceptance pending |
+| 39 | History Timeline | In progress | Implemented and tested 2026-12-27 (ADR 0036); user visual review and acceptance pending |
+| 40 | Statistics & Impact Numbers | In progress | Implemented and tested 2026-12-27 (ADR 0037); user visual review and acceptance pending |
+| 41 | Home & Dashboard Overview Completion | In progress | Implemented and tested 2026-12-27 (ADR 0038); user visual review and acceptance pending |
+| 42 | SEO | In progress | Implemented and tested 2026-12-27 (ADR 0039); user visual review and acceptance pending |
+| 43 | Dark Mode | In progress | Implemented and tested 2026-12-27 (ADR 0040); user visual review and acceptance pending |
+| 44 | Accessibility & Performance Sweep | In progress | Implemented and tested 2026-12-27; user visual review and acceptance pending |
+| 45 | Observability & Deployment | In progress | Implemented and tested 2026-12-27 (ADR 0041); nothing deployed: hosts and accounts are open (NC-16); user visual review and acceptance pending |
+| 46 | Backups, Ownership & Handover | In progress | Implemented and tested 2026-12-27 (ADR 0042); backup storage, keys and owners are open; user acceptance pending |
+
+---
+
+## Final checks, 2026-12-27
+
+Run in a copy of the code with the patched packages of ADR 0043, against local PostgreSQL and a local
+stand-in for Supabase:
+
+| Check | Result |
+|---|---|
+| Backend tests | 701 pass. Three files (78 tests) first timed out while starting on a busy computer, and passed when run again |
+| Frontend tests | 616 pass |
+| Browser tests | all 29 files pass, none skipped. Two outdated tests were corrected |
+| Accessibility (axe) | every page passes, light on a desktop and dark on a phone |
+| Lint, types, production build | pass in both apps |
+| Database | 19 migrations build an empty database without drift; the seed changes nothing the second time |
+| Lighthouse | `docs/verification/phase-44/lighthouse.md` |
+
+**These frontend results are for the code as it was at 16:00.** A separate session has restyled the frontend since
+(168 files, uncommitted). That version needs its own run of the frontend and browser tests.
+
+The dev database has all migrations, the seed and the example data. The project's `node_modules` still hold
+the old packages: stop the dev servers and run `npm install` in `backend/` and `frontend/`.
 
 ---
 
@@ -68,7 +91,7 @@
 
 ## Phase 00 — Project Foundation & Document Reconciliation
 
-Status: IN PROGRESS — implementation reported complete; automated evidence recorded; completion report missing; user acceptance pending.
+Status: IN PROGRESS — implementation reported complete; automated evidence recorded; completion report written afterwards (`docs/verification/phase-00/report.md`); user acceptance pending.
 
 Implemented (per `plan.md` § Phase 00 scope):
 - Backend skeleton (NestJS 12, ESM): validated env config (fail fast), global `ValidationPipe`
@@ -103,7 +126,7 @@ Validation:
 Human review state: Pending user review (empty root shell at `/`).
 
 Known issues / follow-ups:
-- No `docs/verification/phase-00/report.md`; Phase 00 cannot be accepted until its report and evidence are assembled.
+- The report was written afterwards, on 2026-12-27.
 - RD-07 implementation deviation: no `docker-compose.yml`; the implementation record says the user approved the manually provisioned PostgreSQL variant in ADR 0001. Verify the actual ADR in the repository before changing this decision. Contributor setup is documented in `README.md` and must use a reachable PostgreSQL `DATABASE_URL`.
 - Historical screenshot files, if present, are not required evidence and must not be generated or assessed by Claude.
 
@@ -550,6 +573,76 @@ Known issues / follow-ups:
 
 ---
 
-## Phases 10–46
+## Phases 10–16 — About, Partners, Contact, Applications, Home part 1
 
-Status: NOT STARTED. Scope, acceptance criteria, and blocking decisions live in `plan.md` §7 per-phase blocks. Do not start without an explicit "Proceed to Phase NN" instruction (AGENTS.md §3).
+Status: IN PROGRESS — implemented and tested 2026-12-26, uncommitted. Decisions: ADR 0012–0018.
+Human review state: Pending user review.
+
+Tests (local throwaway databases and a local Supabase stand-in, not the dev project):
+- Backend: applications 24/24; contact, foundation, invitations, permissions, email 59/59; admin
+  accounts, accounts, members 60/60.
+- Frontend: component, page and style tests, lint and production build pass.
+- Playwright: about, home, join, contact and partners journeys pass; axe clean. Includes apply →
+  approve → invitation → set password → sign in → dashboard refused.
+
+Fixed on the way: the right-hand side panel was 32 px wide (also in the Phase 07 activity log); a
+failed simultaneous invitation could have deleted the winner's account (also Phase 06).
+
+Known issue: sign-up still shares one rate limit between all visitors, because Server Actions do not
+forward the visitor's address.
+
+---
+
+## Phases 17–40 — Members to Statistics
+
+Status: IN PROGRESS — implemented and tested 2026-12-27, uncommitted. Decisions: ADR 0019–0037.
+Human review state: Pending user review. Routes, checklists and test results are in
+`docs/verification/phase-NN/report.md`.
+
+| Phases | Built |
+|---|---|
+| 17–19 | Members: directory, profile, `/me`, administration |
+| 20–24 | Events, sign-up, participation |
+| 25–27 | Sessions, teams, positions, team and alumni pages, member journey |
+| 28–29 | Shared review workflow, achievements, in-app notices |
+| 30–32 | Certificates: issue, revoke, verify, PDF with QR code |
+| 33–36 | Posts, projects, publications |
+| 37–38 | Gallery |
+| 39–40 | History timeline, impact numbers |
+
+Known issues and open points:
+- Supabase sign-in, invitations and storage are verified against a local stand-in only, including the
+  gallery's direct uploads. The dev project could not be reached.
+- All ACTIVE members are public in `/members`, including those from the roster. Confirm before launch.
+- Position titles and teams are examples (NC-10); certificates have no signatories (Q-07).
+- There is no way to cancel an event sign-up: the documents define none.
+- Gallery files that were sent but never confirmed stay in the private bucket (ADR 0035 §6).
+
+Before production: run `npm run demo:remove` in `backend` and delete `frontend/public/assets/demo`
+(ADR 0022).
+
+---
+
+## Phases 41–46 — Completion, SEO, dark mode, sweep, deployment, handover
+
+Status: IN PROGRESS — implemented 2026-12-27, uncommitted. Decisions: ADR 0038–0042.
+Human review state: Pending user review. Routes, checklists and test results are in
+`docs/verification/phase-NN/report.md`.
+
+| Phase | Built |
+|---|---|
+| 41 | Every Home section with a switch, the Overview's four widgets, Dashboard in the Profile menu |
+| 42 | Metadata, share pictures, sitemap, structured data, 404 page |
+| 43 | Light, dark or as the system |
+| 44 | Every page checked for accessibility in both themes, Lighthouse, queries at realistic size |
+| 45 | Error reports without personal data, security headers, container, deploy workflow, smoke test |
+| 46 | Encrypted backups with a practised restore, file export, guides in `docs/operations/` |
+
+Open, because it needs the chapter:
+- Hosts, domain and account owners (NC-16). Nothing is deployed, so staging, a rollback rehearsal, real
+  email, real error reports and the backup schedule are untested. The container image was not built.
+- A screen-reader check, and a first-time user following `docs/operations/admin-guide.md`.
+- MEM-21 (correction requests) and PRIV-06 (deactivation requests) are not built; see
+  `docs/verification/phase-46/requirement-coverage.md`.
+
+Example data covers every page. How to replace it: `docs/operations/replace-example-data.md`.

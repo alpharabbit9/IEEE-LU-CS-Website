@@ -7,7 +7,6 @@ import {
   it,
 } from '@jest/globals';
 import request from 'supertest';
-import { seedSiteDefaults } from '../prisma/seed.js';
 import { NavigationQueryService } from '../src/settings/navigation/navigation-query.service.js';
 import { createTestUser, type TestUser } from './helpers/access-fixtures.js';
 import {
@@ -74,7 +73,10 @@ describe('Navigation', () => {
 
   beforeEach(async () => {
     await resetAdminHarness(h);
-    await seedSiteDefaults(h.prisma);
+    // A fixed starting menu: the seed itself grows with every phase (covered by foundation).
+    await h.prisma.navigationItem.create({
+      data: { location: 'HEADER', label: 'Home', url: '/', displayOrder: 0 },
+    });
     // The tables were emptied behind the service's back; drop what it had cached.
     h.app.get(NavigationQueryService).invalidate();
     superAdmin = await user('sam-super', ['MEMBER', 'SUPER_ADMIN']);
@@ -85,7 +87,7 @@ describe('Navigation', () => {
   });
 
   describe('public read', () => {
-    it('serves the seeded header (Home only) and an empty footer', async () => {
+    it('serves the header and an empty footer', async () => {
       const response = await h
         .call(null, 'get', `${PUBLIC}?location=HEADER`)
         .expect(200);

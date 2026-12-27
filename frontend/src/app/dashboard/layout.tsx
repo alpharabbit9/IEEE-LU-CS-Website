@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { getDashboardAccess } from '@/features/dashboard/access';
+import { adminSections, getDashboardAccess } from '@/features/dashboard/access';
 import { DashboardDrawer } from '@/features/dashboard/components/dashboard-drawer';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
+import { SITE_NAME } from '@/lib/site';
 import { DashboardUnavailable } from '@/features/dashboard/components/dashboard-unavailable';
 
 export const metadata: Metadata = {
-  title: 'Dashboard · IEEE CS LU SB Chapter',
+  title: { default: 'Dashboard', template: `%s · Dashboard · ${SITE_NAME}` },
   // next.config.ts also sends X-Robots-Tag for every /dashboard response (ADR 0007 §5).
   robots: { index: false, follow: false },
 };
@@ -21,11 +22,12 @@ export default async function DashboardLayout({
   if (access.status === 'unavailable') return <DashboardUnavailable />;
 
   const { permissions } = access.session;
+  const sections = adminSections(access.session);
   return (
-    <div className="page-container flex flex-col gap-lg py-xl lg:flex-row lg:items-start lg:gap-xl">
-      <DashboardSidebar permissions={permissions} />
+    <div className="page-container flex flex-col gap-lg py-xl lg:flex-row lg:py-2xl lg:items-start lg:gap-xl">
+      <DashboardSidebar permissions={permissions} sections={sections} />
       <div className="flex min-w-0 flex-1 flex-col gap-lg">
-        <DashboardDrawer permissions={permissions} />
+        <DashboardDrawer permissions={permissions} sections={sections} />
         {children}
       </div>
     </div>

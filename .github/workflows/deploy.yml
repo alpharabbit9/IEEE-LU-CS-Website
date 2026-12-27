@@ -1,0 +1,61 @@
+name: Deploy
+
+# Started by hand only. "production" additionally waits for the reviewers set on that GitHub
+# environment (docs/operations/deployment.md).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which copy to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.target }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      # First the database: a migration must also suit the version still running.
+      - run: npm run migrate:deploy
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+      - name: Deploy the API, then the website
+        env:
+          BACKEND_HOOK: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+          FRONTEND_HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null --request POST "$BACKEND_HOOK"
+          curl --fail --silent --show-error --output /dev/null --request POST "$FRONTEND_HOOK"
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Wait for the new versions, then check them
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            sleep 60
+            node ops/smoke.mjs "${{ vars.SITE_URL }}" "${{ vars.API_URL }}" && exit 0
+          done
+          exit 1

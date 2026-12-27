@@ -11,5 +11,8 @@ try {
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
-  datasource: { url: process.env.DATABASE_URL },
+  // Migrations need a direct connection where the application goes through a pooler (Neon).
+  datasource: {
+    url: process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL,
+  },
 });

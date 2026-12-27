@@ -77,10 +77,12 @@ test.describe('signed-in member', () => {
     await expect(
       page.getByRole('navigation', { name: 'Dashboard' }),
     ).toHaveCount(0);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      'content',
-      /noindex/,
-    );
+    // The page and `forbidden()` each write the tag: every one of them has to say noindex.
+    const robots = await page
+      .locator('meta[name="robots"]')
+      .evaluateAll((tags) => tags.map((tag) => tag.getAttribute('content')));
+    expect(robots.length).toBeGreaterThan(0);
+    for (const content of robots) expect(content).toContain('noindex');
     await expectNoAxeViolations(page);
   });
 });
@@ -108,7 +110,7 @@ test.describe('signed-in admin', () => {
     ).toBeVisible();
   });
 
-  test('the Overview shows the sidebar and its empty state, and is never indexed', async ({
+  test('the Overview shows the sidebar and its widgets, and is never indexed', async ({
     page,
   }) => {
     await signIn(page, ADMIN_EMAIL!, ADMIN_PASSWORD!);
@@ -129,7 +131,7 @@ test.describe('signed-in admin', () => {
       main.getByRole('heading', { level: 1, name: 'Overview' }),
     ).toBeVisible();
     await expect(
-      main.getByText('There’s nothing to show here yet.'),
+      main.getByRole('heading', { level: 2, name: 'Recent activity' }),
     ).toBeVisible();
 
     const sidebar = page.getByRole('navigation', { name: 'Dashboard' });

@@ -5,6 +5,8 @@ import { createTestApp } from './helpers/create-test-app.js';
 
 // Must be set before AppModule loads.
 process.env.NODE_ENV = 'production';
+// Required in production (ADR 0015 §3); any long value does here.
+process.env.PROXY_SHARED_SECRET = 'x'.repeat(32);
 
 describe('Swagger in production mode', () => {
   let app: INestApplication;

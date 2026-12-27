@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { NavLink } from '@/components/navigation/nav-link';
+import { chapterContact } from '@/features/settings/chapter-contact';
 import type { NavItem } from '@/features/settings/types';
 
 interface SiteFooterProps {
@@ -9,12 +10,6 @@ interface SiteFooterProps {
   /** FOOTER navigation: each top-level heading is a column (prd.md §5.2, FOOT-01). */
   items: NavItem[];
 }
-
-const SOCIAL = [
-  { key: 'chapter.facebook', label: 'Facebook' },
-  { key: 'chapter.linkedin', label: 'LinkedIn' },
-  { key: 'chapter.github', label: 'GitHub' },
-] as const;
 
 const LINK =
   'type-body text-secondary underline-offset-4 hover:text-primary hover:underline';
@@ -29,14 +24,7 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
   const looseLinks = items.filter(
     (item) => item.children.length === 0 && item.url !== null,
   );
-  const email = settings['chapter.email'];
-  const place = [settings['chapter.address'], settings['chapter.location']]
-    .filter(Boolean)
-    .join(', ');
-  const social = SOCIAL.flatMap(({ key, label }) => {
-    const url = settings[key];
-    return url ? [{ url, label }] : [];
-  });
+  const { email, place, social } = chapterContact(settings);
   const hasContact = Boolean(email || place || social.length > 0);
   const hasLinks = columns.length > 0 || looseLinks.length > 0;
   const copyright =

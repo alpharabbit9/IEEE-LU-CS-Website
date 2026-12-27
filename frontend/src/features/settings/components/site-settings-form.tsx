@@ -5,11 +5,13 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CARD } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useNotify } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api/api-error';
+import { cn } from '@/lib/utils';
 import { settingsErrorMessage } from '../error-messages';
 import { useUpdateSettings } from '../hooks/use-site-settings';
 import { type SettingsValues, settingsSchema } from '../schemas';
@@ -82,10 +84,7 @@ export function SiteSettingsForm({ items }: { items: AdminSetting[] }) {
         {formError && <Alert variant="error">{formError}</Alert>}
       </div>
       {groups.map(({ group, fields }) => (
-        <fieldset
-          key={group}
-          className="flex flex-col gap-md rounded-md border border-border bg-surface-card p-lg shadow-sm"
-        >
+        <fieldset key={group} className={cn(CARD, 'flex flex-col gap-md p-lg')}>
           <legend className="px-xs type-h4 text-primary">{group}</legend>
           {fields.map((field) => {
             const error = errors[field.name]?.message;

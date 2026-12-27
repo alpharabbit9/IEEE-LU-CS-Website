@@ -1,10 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  type AuthError,
-  createClient,
-  type SupabaseClient,
-} from '@supabase/supabase-js';
+import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import { EnvironmentVariables } from '../common/config/env.validation.js';
 import {
   AuthProviderUnavailableException,
@@ -13,6 +9,7 @@ import {
   InviteRateLimitedException,
   WeakPasswordException,
 } from '../common/errors/app-exceptions.js';
+import { createServiceClient } from '../common/supabase/service-client.js';
 
 /** Without a timeout a hung identity provider would hold the sign-up request open indefinitely. */
 const ADMIN_REQUEST_TIMEOUT_MS = 10_000;
@@ -25,14 +22,6 @@ const INVITE_UNAVAILABLE_MESSAGE =
 
 const ACCOUNT_EXISTS_CODES = new Set(['email_exists', 'user_already_exists']);
 
-const fetchWithTimeout: typeof fetch = (input, init) => {
-  const timeout = AbortSignal.timeout(ADMIN_REQUEST_TIMEOUT_MS);
-  return fetch(input, {
-    ...init,
-    signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
-  });
-};
-
 /**
  * The Supabase Auth Admin API, with the service-role key (ADR 0006 §4). Backend only. Nothing here
  * logs the email or password; errors are logged by code and status alone.
@@ -43,18 +32,7 @@ export class SupabaseAdminService {
   private readonly client: SupabaseClient;
 
   constructor(config: ConfigService<EnvironmentVariables, true>) {
-    this.client = createClient(
-      config.get('SUPABASE_URL', { infer: true }),
-      config.get('SUPABASE_SERVICE_ROLE_KEY', { infer: true }),
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
-        },
-        global: { fetch: fetchWithTimeout },
-      },
-    );
+    this.client = createServiceClient(config, ADMIN_REQUEST_TIMEOUT_MS);
   }
 
   /**

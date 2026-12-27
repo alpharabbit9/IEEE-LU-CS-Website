@@ -1,4 +1,6 @@
+import { LockKeyhole } from 'lucide-react';
 import Link from 'next/link';
+import { IconTile } from '@/components/shared/icon-tile';
 import { buttonClassName } from '@/components/ui/button';
 
 /**
@@ -7,8 +9,11 @@ import { buttonClassName } from '@/components/ui/button';
  */
 export default function Forbidden() {
   return (
-    <div className="page-container flex justify-center py-3xl">
-      <div className="flex w-full max-w-128 flex-col items-start gap-md">
+    <div className="page-container flex justify-center py-3xl lg:py-4xl">
+      <div className="animate-enter flex w-full max-w-128 flex-col items-start gap-md">
+        <IconTile>
+          <LockKeyhole strokeWidth={1.5} />
+        </IconTile>
         <p className="type-caption text-muted">Error 403</p>
         <h1 className="type-h1 text-primary">
           You don’t have access to this page

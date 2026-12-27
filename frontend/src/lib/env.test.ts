@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parseServerEnv, SERVER_ENV_NAMES } from './env';
+import {
+  OPTIONAL_SERVER_ENV_NAMES,
+  parseServerEnv,
+  SERVER_ENV_NAMES,
+} from './env';
 
 const VALID = {
   API_BASE_URL: 'http://localhost:4000',
@@ -10,7 +14,11 @@ const VALID = {
 
 describe('parseServerEnv', () => {
   it('accepts the API origin and the Supabase project', () => {
-    expect(parseServerEnv(VALID)).toEqual(VALID);
+    expect(parseServerEnv(VALID)).toEqual({
+      ...VALID,
+      APP_ENV: 'development',
+      SITE_URL: 'http://localhost:3000',
+    });
   });
 
   it('normalises a trailing slash away', () => {
@@ -20,7 +28,29 @@ describe('parseServerEnv', () => {
     ).toBe('https://api.example.org');
   });
 
-  it.each(SERVER_ENV_NAMES)('fails fast when %s is missing', (name) => {
+  it('treats an empty PROXY_SHARED_SECRET as not set', () => {
+    expect(
+      parseServerEnv({ ...VALID, PROXY_SHARED_SECRET: '' }).PROXY_SHARED_SECRET,
+    ).toBeUndefined();
+  });
+
+  it('asks a deployed copy for its own address and secret', () => {
+    const production = { ...VALID, APP_ENV: 'production' };
+    expect(() => parseServerEnv(production)).toThrow(/APP_ENV/);
+    expect(() =>
+      parseServerEnv({
+        ...production,
+        SITE_URL: 'https://chapter.example',
+        PROXY_SHARED_SECRET: 'x'.repeat(32),
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(
+    SERVER_ENV_NAMES.filter(
+      (name) => !OPTIONAL_SERVER_ENV_NAMES.includes(name),
+    ),
+  )('fails fast when %s is missing', (name) => {
     expect(() => parseServerEnv({ ...VALID, [name]: undefined })).toThrow(
       new RegExp(`Invalid environment configuration[\\s\\S]*${name}`),
     );
@@ -37,6 +67,9 @@ describe('parseServerEnv', () => {
       'https://project-ref.supabase.co/auth/v1',
     ],
     ['NEXT_PUBLIC_SUPABASE_ANON_KEY', 'is empty', ''],
+    ['PROXY_SHARED_SECRET', 'is short', 'too-short'],
+    ['SITE_URL', 'has a path', 'https://example.org/site'],
+    ['APP_ENV', 'is unknown', 'live'],
   ])('rejects %s when it %s', (name, _reason, value) => {
     expect(() => parseServerEnv({ ...VALID, [name]: value })).toThrow(
       new RegExp(name),

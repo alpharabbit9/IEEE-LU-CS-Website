@@ -58,7 +58,7 @@ test.describe('Executive Admin and above (ADM-06)', () => {
     // Role assignments exist in every dev database that has a Super Admin (Phases 03–06).
     await page.getByLabel('What happened').selectOption('ROLE_ASSIGN');
     const sentence = page
-      .getByRole('table', { name: 'Activity log' })
+      .getByRole('region', { name: 'Activity log' })
       .getByRole('button', { name: /^Gave .+ role$/ })
       .first();
     await expect(sentence).toBeVisible();

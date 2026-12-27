@@ -1,0 +1,31 @@
+name: Database backup
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:30 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    # Off until the chapter has its storage and keys (docs/operations/backup-and-restore.md).
+    if: vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: backups
+    # The tools of the same PostgreSQL version as the database.
+    container: postgres:18
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install --yes --no-install-recommends gnupg awscli
+      - run: bash ops/backup.sh backup
+        env:
+          DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+          BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+      # Never a GitHub artifact: on a public repository anyone could download it.
+      - run: aws s3 cp backup/ "s3://${{ vars.BACKUP_BUCKET }}/database/" --recursive --endpoint-url "${{ vars.BACKUP_ENDPOINT }}"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto

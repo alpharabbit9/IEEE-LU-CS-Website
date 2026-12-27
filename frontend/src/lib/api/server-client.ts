@@ -1,5 +1,6 @@
 import { getServerEnv } from '@/lib/env';
 import { ApiError } from './api-error';
+import { visitorHeaders } from './visitor';
 
 export const API_PREFIX = '/api/v1';
 
@@ -17,6 +18,8 @@ export interface ApiRequestOptions {
    * public reads without a token; everything else is never cached.
    */
   cache?: { tags: string[]; revalidate: number };
+  /** The headers of the visitor's request, where the API limits how often each may ask. */
+  visitor?: Headers;
 }
 
 /**
@@ -25,11 +28,17 @@ export interface ApiRequestOptions {
  */
 export async function apiRequest<T>(
   path: string,
-  { method = 'GET', body, accessToken, cache }: ApiRequestOptions = {},
+  { method = 'GET', body, accessToken, cache, visitor }: ApiRequestOptions = {},
 ): Promise<T> {
   // A cached answer is shared by every visitor, so it must never be one fetched with someone's token.
-  const cached = cache && !accessToken && method === 'GET';
+  const cached = cache && !accessToken && !visitor && method === 'GET';
   const headers: Record<string, string> = { Accept: 'application/json' };
+  if (visitor) {
+    Object.assign(
+      headers,
+      visitorHeaders(visitor, getServerEnv().PROXY_SHARED_SECRET),
+    );
+  }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 

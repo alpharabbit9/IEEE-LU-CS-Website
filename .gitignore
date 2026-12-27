@@ -29,6 +29,9 @@ docs/verification/.scratch/
 playwright-report/
 test-results/
 
+# emails written in development instead of being sent (ADR 0015): they hold personal data
+backend/.email-sink/
+
 # logs and OS files
 npm-debug.log*
 .DS_Store

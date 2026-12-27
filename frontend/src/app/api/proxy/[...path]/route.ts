@@ -7,8 +7,10 @@ async function handle(
   { params }: RouteContext<'/api/proxy/[...path]'>,
 ): Promise<Response> {
   const { path } = await params;
+  const env = getServerEnv();
   return proxyToApi(request, path, {
-    apiBaseUrl: getServerEnv().API_BASE_URL,
+    apiBaseUrl: env.API_BASE_URL,
+    sharedSecret: env.PROXY_SHARED_SECRET,
     getAccessToken,
   });
 }

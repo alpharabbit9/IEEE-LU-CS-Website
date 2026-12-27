@@ -8,6 +8,8 @@ import { DASHBOARD_NAV, isCurrentNavItem, visibleNavItems } from '../nav';
 interface DashboardNavProps {
   /** The signed-in admin's permission codes, from the layout's principal fetch. */
   permissions: readonly string[];
+  /** Their content sections; null (the default) for admins of the whole chapter. */
+  sections?: readonly string[] | null;
   /** Called after a link is chosen; the drawer closes itself with it. */
   onNavigate?: () => void;
 }
@@ -17,9 +19,13 @@ interface DashboardNavProps {
  * `aria-current` and a `primary-50` tint (design.md §2.1). Its label uses `text-on-primary`,
  * the ink that stays dark on that tint in both colour modes.
  */
-export function DashboardNav({ permissions, onNavigate }: DashboardNavProps) {
+export function DashboardNav({
+  permissions,
+  sections = null,
+  onNavigate,
+}: DashboardNavProps) {
   const pathname = usePathname();
-  const items = visibleNavItems(DASHBOARD_NAV, permissions);
+  const items = visibleNavItems(DASHBOARD_NAV, permissions, sections);
 
   return (
     <ul className="flex flex-col gap-xs">

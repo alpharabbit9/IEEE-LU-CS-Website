@@ -1,11 +1,16 @@
 'use client';
 
-import { History } from 'lucide-react';
+import { Activity, History } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyList } from '@/components/shared/empty-list';
 import { Alert } from '@/components/ui/alert';
+import { CARD } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TEXT_LINK } from '@/components/ui/text-link';
+import { cn } from '@/lib/utils';
 import { useAuditLogs } from '../hooks/use-audit-logs';
-import { describeEntry, formatWhen } from '../labels';
+import { formatWhen } from '@/lib/dates';
+import { describeEntry } from '../labels';
 
 const RECENT_COUNT = 5;
 
@@ -27,15 +32,23 @@ export function RecentActivity() {
   return (
     <section
       aria-labelledby="recent-activity-heading"
-      className="flex flex-col gap-md rounded-md border border-border bg-surface-card p-lg shadow-sm"
+      className={cn(CARD, 'flex flex-col gap-md p-lg')}
     >
       <div className="flex items-baseline justify-between gap-md">
-        <h2 id="recent-activity-heading" className="type-h3 text-primary">
+        <h2
+          id="recent-activity-heading"
+          className="flex items-center gap-sm type-h3 text-primary"
+        >
+          <Activity
+            aria-hidden
+            strokeWidth={1.5}
+            className="size-5 text-muted"
+          />
           Recent activity
         </h2>
         <Link
           href="/dashboard/audit"
-          className="type-small text-primary underline underline-offset-4"
+          className={cn(TEXT_LINK, 'type-small shrink-0')}
         >
           View all activity
         </Link>
@@ -59,14 +72,9 @@ export function RecentActivity() {
       )}
 
       {logs.data && logs.data.items.length === 0 && (
-        <div className="flex flex-col items-center gap-sm py-lg text-center">
-          <History
-            aria-hidden
-            strokeWidth={1.5}
-            className="size-8 text-muted"
-          />
-          <p className="type-body text-muted">No activity recorded yet.</p>
-        </div>
+        <EmptyList icon={History} isInset>
+          No activity recorded yet.
+        </EmptyList>
       )}
 
       {logs.data && logs.data.items.length > 0 && (

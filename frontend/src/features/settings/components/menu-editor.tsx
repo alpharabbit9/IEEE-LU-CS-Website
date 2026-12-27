@@ -2,10 +2,13 @@
 
 import { ListTree, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyList } from '@/components/shared/empty-list';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CARD } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useNotify } from '@/components/ui/toast';
+import { cn } from '@/lib/utils';
 import { SETTINGS_MESSAGES, settingsErrorMessage } from '../error-messages';
 import {
   type NavigationChange,
@@ -77,18 +80,11 @@ export function MenuEditor({ location }: { location: NavigationLocation }) {
       )}
 
       {menu.data && items.length === 0 && (
-        <div className="flex flex-col items-center gap-sm rounded-md border border-border bg-surface-card px-lg py-3xl text-center shadow-sm">
-          <ListTree
-            aria-hidden
-            strokeWidth={1.5}
-            className="size-8 text-muted"
-          />
-          <p className="type-body text-muted">This menu has no links yet.</p>
-        </div>
+        <EmptyList icon={ListTree}>This menu has no links yet.</EmptyList>
       )}
 
       {items.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface-card px-lg shadow-sm">
+        <ul className={cn(CARD, 'flex flex-col divide-y divide-border px-lg')}>
           {items.map((item) => (
             <li key={item.id}>
               <NavItemRow

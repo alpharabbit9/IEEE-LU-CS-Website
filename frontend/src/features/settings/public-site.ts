@@ -38,7 +38,9 @@ export async function getSiteChrome(): Promise<SiteChrome> {
   return { settings, header, footer };
 }
 
-async function getPublicSettings(): Promise<Record<string, string | null>> {
+export async function getPublicSettings(): Promise<
+  Record<string, string | null>
+> {
   try {
     const { values } = await apiRequest<PublicSettings>(
       '/settings/public',

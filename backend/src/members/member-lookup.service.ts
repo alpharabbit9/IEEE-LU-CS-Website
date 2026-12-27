@@ -45,6 +45,29 @@ export class MemberLookupService {
     return new Map(rows.map((row) => [row.id, toName(row)]));
   }
 
+  /** Live members by email, keyed by the lower-case address; unknown addresses are absent. */
+  async idsByEmails(emails: readonly string[]): Promise<Map<string, string>> {
+    if (emails.length === 0) return new Map();
+    const rows = await this.prisma.member.findMany({
+      where: {
+        deletedAt: null,
+        email: { in: [...new Set(emails)], mode: 'insensitive' },
+      },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map(({ id, email }) => [email!.toLowerCase(), id]));
+  }
+
+  /** Which of these are live members. */
+  async liveIds(memberIds: readonly string[]): Promise<Set<string>> {
+    if (memberIds.length === 0) return new Set();
+    const rows = await this.prisma.member.findMany({
+      where: { id: { in: [...new Set(memberIds)] }, deletedAt: null },
+      select: { id: true },
+    });
+    return new Set(rows.map(({ id }) => id));
+  }
+
   /** Auth user ids of members whose name or email contains `search`, case-insensitively. */
   async userIdsMatching(search: string): Promise<string[]> {
     const rows = await this.prisma.member.findMany({

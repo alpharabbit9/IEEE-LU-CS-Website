@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 const JWKS_PATH = '/auth/v1/.well-known/jwks.json';
 const ADMIN_USERS_PATH = '/auth/v1/admin/users';
 const INVITE_PATH = '/auth/v1/invite';
+const OBJECT_PATH = '/storage/v1/object/';
 
 export interface CreateUserRequest {
   email: string;
@@ -36,6 +37,13 @@ export type InviteHandler = (
   request: InviteRequest,
 ) => FakeReply | Promise<FakeReply>;
 
+export interface StoredObject {
+  /** `<bucket>/<path>` */
+  key: string;
+  contentType: string | undefined;
+  data: Buffer;
+}
+
 export interface FakeSupabase {
   /** Use as SUPABASE_URL. */
   origin: string;
@@ -47,6 +55,11 @@ export interface FakeSupabase {
   onInvite: (handler: InviteHandler) => void;
   inviteRequests: () => InviteRequest[];
   deletedUserIds: () => string[];
+  /** Supabase Storage: what is stored now, and the paths removed so far. */
+  storedObjects: () => StoredObject[];
+  removedObjects: () => string[];
+  /** While true, every storage call answers 500. */
+  failStorage: (failing: boolean) => void;
   reset: () => void;
   close: () => Promise<void>;
 }
@@ -62,10 +75,14 @@ export const authError = (status: number, errorCode: string): FakeReply => ({
   body: { code: status, error_code: errorCode, msg: errorCode },
 });
 
-async function readJson(request: IncomingMessage): Promise<unknown> {
+async function readBytes(request: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
-  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  return Buffer.concat(chunks);
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  return JSON.parse((await readBytes(request)).toString('utf8') || '{}');
 }
 
 /**
@@ -84,6 +101,9 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
   let invites: InviteRequest[] = [];
   const defaultInvite: InviteHandler = ({ email }) => createdUser(email);
   let inviteHandler = defaultInvite;
+  let objects = new Map<string, StoredObject>();
+  let removed: string[] = [];
+  let storageFails = false;
 
   const remember = (answer: FakeReply): void => {
     const user = answer.body as { id?: unknown };
@@ -137,6 +157,68 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
       return;
     }
 
+    if (pathname.startsWith(OBJECT_PATH)) {
+      const key = decodeURIComponent(pathname.slice(OBJECT_PATH.length));
+      void readBytes(request).then((data) => {
+        if (storageFails) {
+          reply({ status: 500, body: { message: 'storage is down' } });
+        } else if (key.startsWith('upload/sign/')) {
+          const path = key.slice('upload/sign/'.length);
+          if (request.method === 'PUT') {
+            objects.set(path, {
+              key: path,
+              contentType: request.headers['content-type'],
+              data,
+            });
+          }
+          reply({
+            status: 200,
+            body: { url: `/object/${key}?token=upload`, Key: path },
+          });
+        } else if (request.method === 'GET') {
+          const isInfo = key.startsWith('info/');
+          const object = objects.get(isInfo ? key.slice('info/'.length) : key);
+          if (!object) {
+            reply({
+              status: 400,
+              body: { statusCode: '404', message: 'Object not found' },
+            });
+          } else if (isInfo) {
+            reply({ status: 200, body: { size: object.data.byteLength } });
+          } else {
+            response.writeHead(200);
+            response.end(object.data);
+          }
+        } else if (request.method === 'POST' && key.startsWith('sign/')) {
+          reply(
+            objects.has(key.slice('sign/'.length))
+              ? {
+                  status: 200,
+                  body: { signedURL: `/object/${key}?token=signed` },
+                }
+              : { status: 404, body: { message: 'Object not found' } },
+          );
+        } else if (request.method === 'POST') {
+          objects.set(key, {
+            key,
+            contentType: request.headers['content-type'],
+            data,
+          });
+          reply({ status: 200, body: { Key: key, Id: randomUUID() } });
+        } else if (request.method === 'DELETE') {
+          const { prefixes } = JSON.parse(data.toString('utf8')) as {
+            prefixes: string[];
+          };
+          for (const path of prefixes) {
+            objects.delete(`${key}/${path}`);
+            removed.push(path);
+          }
+          reply({ status: 200, body: [] });
+        }
+      });
+      return;
+    }
+
     if (url.startsWith(`${ADMIN_USERS_PATH}/`)) {
       const id = url.slice(ADMIN_USERS_PATH.length + 1);
       const user = users.get(id);
@@ -178,6 +260,11 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
     },
     inviteRequests: () => invites,
     deletedUserIds: () => deleted,
+    storedObjects: () => [...objects.values()],
+    removedObjects: () => removed,
+    failStorage: (failing) => {
+      storageFails = failing;
+    },
     reset: () => {
       handler = defaultHandler;
       inviteHandler = defaultInvite;
@@ -185,6 +272,9 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
       createRequests = [];
       deleted = [];
       users = new Map();
+      objects = new Map();
+      removed = [];
+      storageFails = false;
     },
     close: () =>
       new Promise<void>((resolve, reject) => {

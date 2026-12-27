@@ -25,6 +25,20 @@
     font-weight: var(--type-body-weight);
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Headings break into even lines, and text does not leave a single word behind. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
 }
 
 /*
@@ -50,4 +64,11 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* The colours change at once when the theme does, not one element after the other. */
+[data-theme-switching] *,
+[data-theme-switching] ::before,
+[data-theme-switching] ::after {
+  transition: none !important;
 }

@@ -3,12 +3,16 @@
  * This is the only file in src/ that may contain raw colour values (enforced by no-raw-colors.test.ts).
  * Components use the Tailwind utilities mapped in theme.css, never these values directly.
  *
- * Dark mode is attribute based: Phase 43 adds the toggle that sets data-theme="dark" on <html>.
+ * Dark mode (ADR 0040): `data-theme` on <html> holds the visitor's choice. Without one the system
+ * decides, in plain CSS, so the first paint is right even before any script runs. The dark values
+ * therefore stand here twice; tokens.test.ts keeps the two the same. `data-theme="light"` on any
+ * other element keeps that part light (certificates, design.md §11).
  * Tokens without a dark value in design.md (brand orange, spacing, radius, motion, type) keep the
  * same value in both modes.
  */
 
-:root {
+:root,
+[data-theme='light'] {
   color-scheme: light;
 
   /* §2.1 Brand */
@@ -38,7 +42,9 @@
   --text-muted: #696969;
   --text-inverse: #f7eae2;
   --text-on-primary: #161316;
+}
 
+:root {
   /* §4 Spacing */
   --space-xs: 4px;
   --space-sm: 8px;
@@ -127,6 +133,32 @@
   --text-muted: #c6b6a7;
   --text-inverse: #f7eae2;
   --text-on-primary: #161316;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    /* §2.2 Semantic */
+    --success-50: #1c2a1e;
+    --success-500: #7fc08c;
+    --warning-50: #2b2415;
+    --warning-500: #e6c05c;
+    --danger-50: #2b1a1a;
+    --danger-500: #fe9f9e;
+    --neutral-500: #bababa;
+
+    /* §2.3 Surfaces and text */
+    --bg-page: #453027;
+    --surface-card: #5a4436;
+    --border: #6b5342;
+    --border-strong: #ad9280;
+    --text-primary: #f7eae2;
+    --text-secondary: #d2d2d2;
+    --text-muted: #c6b6a7;
+    --text-inverse: #f7eae2;
+    --text-on-primary: #161316;
+  }
 }
 
 /*

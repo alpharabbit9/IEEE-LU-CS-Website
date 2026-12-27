@@ -1,5 +1,6 @@
 import {
   darkOverrides,
+  systemDarkOverrides,
   readStyleFile,
   resolveTokens,
   type Viewport,
@@ -188,4 +189,8 @@ describe('Tailwind theme mapping (theme.css)', () => {
   it('removes the default Tailwind palette so no colour bypasses the tokens', () => {
     expect(theme).toContain('--color-*: initial');
   });
+});
+
+it('is equally dark by choice and by system setting', () => {
+  expect(systemDarkOverrides()).toEqual(darkOverrides());
 });

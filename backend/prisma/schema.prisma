@@ -39,7 +39,7 @@ model Member {
   batch                  String?
   /// Class section within the batch, given at sign-up (ADR 0006 §5).
   section                String?
-  joiningDate           DateTime? @map("joining_date") @db.Date
+  joiningDate            DateTime? @map("joining_date") @db.Date
   membershipStatusId     String    @map("membership_status_id") @db.Uuid
   alumniSince            DateTime? @map("alumni_since") @db.Date
   ieeeMembershipStatus   String?   @map("ieee_membership_status")
@@ -49,10 +49,23 @@ model Member {
   updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt              DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  membershipStatus MembershipStatus          @relation(fields: [membershipStatusId], references: [id], onDelete: Restrict)
-  statusHistory    MembershipStatusHistory[]
+  membershipStatus    MembershipStatus          @relation(fields: [membershipStatusId], references: [id], onDelete: Restrict)
+  statusHistory       MembershipStatusHistory[]
+  applications        Application[]
+  links               MemberLink[]
+  eventSpeakers       EventSpeaker[]
+  eventRegistrations  EventRegistration[]
+  eventParticipations EventParticipation[]
+  positions           Position[]
+  achievements        Achievement[]
+  submissions         Submission[]
+  posts               Post[]
+  projectTeams        ProjectMember[]
+  publicationAuthors  PublicationAuthor[]
+  certificates        Certificate[]
 
   @@index([membershipStatusId])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], map: "members_full_name_trgm_idx", type: Gin)
   @@index([department])
   @@index([batch])
   @@index([createdAt])
@@ -61,6 +74,34 @@ model Member {
 
 /// Lookup table for membership status (schema.md §7.2). Seeded: APPLICANT, ACTIVE, ALUMNI, INACTIVE.
 /// Never used for authorization — role is separate (schema.md §2.3).
+/// Social and professional links on a member's profile (MEM-06, schema.md §7.4).
+model MemberLink {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId     String         @map("member_id") @db.Uuid
+  type         MemberLinkType
+  url          String
+  displayOrder Int            @map("display_order")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@map("member_links")
+}
+
+enum MemberLinkType {
+  GITHUB
+  LINKEDIN
+  PORTFOLIO
+  RESEARCHGATE
+  FACEBOOK
+  X
+  OTHER
+
+  @@map("member_link_type")
+}
+
 model MembershipStatus {
   id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code         String  @unique
@@ -252,4 +293,799 @@ model NavigationItem {
   @@index([location, parentId, displayOrder])
   @@index([parentId])
   @@map("navigation_items")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Partners (schema.md §18; Phase 11, ADR 0013). Sponsors and collaborations are one entity. Past
+// partners keep their row with an `end_date`; removed ones keep it with `deleted_at`.
+// ----------------------------------------------------------------------------------------------
+
+enum PartnerType {
+  INDUSTRY
+  COMMUNITY
+  ACADEMIC
+  TECHNICAL
+
+  @@map("partner_type")
+}
+
+/// `logo_url` is NULL until a logo is uploaded (ADR 0013 §2). `slug` is never reused.
+model Partner {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String      @unique
+  type         PartnerType
+  logoUrl      String?     @map("logo_url")
+  website      String?
+  description  String?
+  startDate    DateTime?   @map("start_date") @db.Date
+  endDate      DateTime?   @map("end_date") @db.Date
+  isFeatured   Boolean     @default(false) @map("is_featured")
+  displayOrder Int         @default(0) @map("display_order")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  events EventPartner[]
+
+  @@index([type, displayOrder])
+  @@map("partners")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Contact (schema.md §26, Phase 13)
+// ----------------------------------------------------------------------------------------------
+
+enum ContactMessageStatus {
+  NEW
+  READ
+  RESOLVED
+  SPAM
+
+  @@map("contact_message_status")
+}
+
+/// `handled_by` is the Supabase auth UUID of the admin, without a foreign key (RD-04). It and
+/// `handled_at` are set for every status but NEW (ADR 0015 §4).
+model ContactMessage {
+  id        String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    ContactMessageStatus @default(NEW)
+  handledBy String?              @map("handled_by") @db.Uuid
+  handledAt DateTime?            @map("handled_at") @db.Timestamptz(6)
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("contact_messages")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Join applications (schema.md §21, Phase 14)
+// ----------------------------------------------------------------------------------------------
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+
+  @@map("application_status")
+}
+
+/// Private data: admin responses only. `reviewed_by` is a Supabase auth UUID without a foreign key
+/// (RD-04). A partial unique index, only in the migration, allows one open application per email.
+model Application {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String
+  email                String
+  phone                String
+  studentId            String            @map("student_id")
+  department           String
+  batch                String
+  ieeeMembershipNumber String?           @map("ieee_membership_number")
+  interests            String
+  motivation           String
+  status               ApplicationStatus @default(SUBMITTED)
+  reviewedBy           String?           @map("reviewed_by") @db.Uuid
+  reviewedAt           DateTime?         @map("reviewed_at") @db.Timestamptz(6)
+  reviewNotes          String?           @map("review_notes")
+  createdMemberId      String?           @map("created_member_id") @db.Uuid
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdMember Member? @relation(fields: [createdMemberId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdMemberId])
+  @@map("applications")
+}
+
+// ----------------------------------------------------------------------------------------------
+// Events (schema.md §10, §19; Phase 20, ADR 0021)
+// ----------------------------------------------------------------------------------------------
+
+/// Editable rows, never an enum (EVT-03). Retired ones stay on past events with `is_active` false.
+model EventCategory {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String   @unique
+  description  String?
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  events Event[]
+
+  @@map("event_categories")
+}
+
+/// Upcoming/ongoing/completed is derived from the dates and never stored (EVT-05, RD-17). A NULL
+/// `published_at` is a draft; `slug` holds the title and year of creation and never changes.
+/// `created_by` and `updated_by` are Supabase auth UUIDs without a foreign key (RD-04).
+model Event {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                String    @unique
+  title               String
+  summary             String?
+  description         String?
+  categoryId          String    @map("category_id") @db.Uuid
+  bannerUrl           String?   @map("banner_url")
+  startAt             DateTime  @map("start_at") @db.Timestamptz(6)
+  endAt               DateTime  @map("end_at") @db.Timestamptz(6)
+  venue               String?
+  isOnline            Boolean   @default(false) @map("is_online")
+  onlineUrl           String?   @map("online_url")
+  /// NULL = unlimited.
+  capacity            Int?
+  registrationEnabled Boolean   @default(false) @map("registration_enabled")
+  registrationOpenAt  DateTime? @map("registration_open_at") @db.Timestamptz(6)
+  registrationCloseAt DateTime? @map("registration_close_at") @db.Timestamptz(6)
+  showParticipants    Boolean   @default(false) @map("show_participants")
+  reportContent       String?   @map("report_content")
+  reportFileUrl       String?   @map("report_file_url")
+  publishedAt         DateTime? @map("published_at") @db.Timestamptz(6)
+  createdBy           String    @map("created_by") @db.Uuid
+  updatedBy           String    @map("updated_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  category           EventCategory            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  speakers           EventSpeaker[]
+  partners           EventPartner[]
+  registrationFields EventRegistrationField[]
+  registrations      EventRegistration[]
+  participations     EventParticipation[]
+  certificates       Certificate[]
+  galleryAlbums      GalleryAlbum[]
+  historyEntries     HistoryEntry[]
+
+  @@index([categoryId])
+  @@index([startAt])
+  @@index([endAt])
+  @@index([createdAt])
+  @@map("events")
+}
+
+/// A member (`member_id`) or a guest. The name is kept either way, as it was on the day.
+enum EventRegistrationStatus {
+  REGISTERED
+  CANCELLED
+
+  @@map("event_registration_status")
+}
+
+/// Which fields the registration form of an event asks for (schema.md §10.3). An event without rows
+/// uses the defaults in `registration-fields.ts`.
+model EventRegistrationField {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId      String  @map("event_id") @db.Uuid
+  fieldKey     String  @map("field_key")
+  isEnabled    Boolean @map("is_enabled")
+  isRequired   Boolean @map("is_required")
+  displayOrder Int     @map("display_order")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, fieldKey])
+  @@map("event_registration_fields")
+}
+
+/// What a person entered when registering, kept as it was (schema.md §10.4). Not a participation.
+/// Partial unique indexes in the migration: one REGISTERED row per event and email, and per member.
+model EventRegistration {
+  id           String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId      String                  @map("event_id") @db.Uuid
+  memberId     String?                 @map("member_id") @db.Uuid
+  name         String
+  email        String
+  studentId    String?                 @map("student_id")
+  department   String?
+  batch        String?
+  phone        String?
+  status       EventRegistrationStatus @default(REGISTERED)
+  registeredAt DateTime                @map("registered_at") @db.Timestamptz(6)
+  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  member Member? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([eventId, registeredAt])
+  @@index([memberId])
+  @@map("event_registrations")
+}
+
+/// Seeded: PARTICIPANT, VOLUNTEER, ORGANIZER, SPEAKER, MENTOR, JUDGE (schema.md §10.5).
+model EventParticipationRole {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String  @unique
+  name         String
+  description  String?
+  displayOrder Int     @map("display_order")
+  isActive     Boolean @default(true) @map("is_active")
+
+  participations EventParticipation[]
+
+  @@map("event_participation_roles")
+}
+
+/// An admin confirmed that a person took part, and how (schema.md §10.6). Either a member or an
+/// external person, by CHECK. Partial unique indexes in the migration: one live row per event,
+/// person and role. `deletedAt` marks one confirmed by mistake (ADR 0025 §2).
+model EventParticipation {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId       String    @map("event_id") @db.Uuid
+  memberId      String?   @map("member_id") @db.Uuid
+  externalName  String?   @map("external_name")
+  externalEmail String?   @map("external_email")
+  roleId        String    @map("role_id") @db.Uuid
+  confirmedBy   String    @map("confirmed_by") @db.Uuid
+  confirmedAt   DateTime  @map("confirmed_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  event        Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  member       Member?                @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  role         EventParticipationRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  certificates Certificate[]
+
+  @@index([eventId])
+  @@index([memberId])
+  @@index([roleId])
+  @@map("event_participations")
+}
+
+model EventSpeaker {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId      String   @map("event_id") @db.Uuid
+  memberId     String?  @map("member_id") @db.Uuid
+  name         String
+  designation  String?
+  photoUrl     String?  @map("photo_url")
+  profileUrl   String?  @map("profile_url")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  member Member? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([eventId, displayOrder])
+  @@index([memberId])
+  @@map("event_speakers")
+}
+
+/// SPO-02. A pure junction row: CASCADE (schema.md §31).
+model EventPartner {
+  eventId   String @map("event_id") @db.Uuid
+  partnerId String @map("partner_id") @db.Uuid
+
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, partnerId])
+  @@index([partnerId])
+  @@map("event_partners")
+}
+
+/// A committee year (schema.md §9.1). Name and years follow from the dates. One current session at
+/// most, by a partial unique index.
+model Session {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  startYear Int      @map("start_year")
+  endYear   Int      @map("end_year")
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  isCurrent Boolean  @default(false) @map("is_current")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  positions      Position[]
+  historyEntries HistoryEntry[]
+
+  @@map("sessions")
+}
+
+model Team {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String   @unique
+  description  String?
+  displayOrder Int      @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  positions Position[]
+
+  @@map("teams")
+}
+
+model PositionTitle {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String   @unique
+  displayOrder Int      @map("display_order")
+  /// Row on the committee page: 1 is the first (ADR 0026 §3).
+  level        Int
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  positions Position[]
+
+  @@map("position_titles")
+}
+
+/// A title a member held, for a time (schema.md §9.4). Open while `endDate` is null; ended ones stay
+/// for ever (MEM-18).
+model Position {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId         String    @map("member_id") @db.Uuid
+  positionTitleId  String    @map("position_title_id") @db.Uuid
+  teamId           String?   @map("team_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  startDate        DateTime  @map("start_date") @db.Date
+  endDate          DateTime? @map("end_date") @db.Date
+  description      String?
+  responsibilities String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member  Member        @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  title   PositionTitle @relation(fields: [positionTitleId], references: [id], onDelete: Restrict)
+  team    Team?         @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  session Session       @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@index([sessionId])
+  @@index([positionTitleId])
+  @@index([teamId])
+  @@map("positions")
+}
+
+/// How members are recognised for what they did (schema.md §12.1).
+model AchievementCategory {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String  @unique
+  description  String?
+  displayOrder Int     @map("display_order")
+  isActive     Boolean @default(true) @map("is_active")
+
+  achievements Achievement[]
+
+  @@map("achievement_categories")
+}
+
+/// schema.md §12.2. `project_id` arrives with projects (Phase 35). `status` mirrors the submission.
+model Achievement {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId        String    @map("member_id") @db.Uuid
+  title           String
+  categoryId      String    @map("category_id") @db.Uuid
+  rank            String?
+  issuer          String?
+  eventName       String?   @map("event_name")
+  achievementDate DateTime  @map("achievement_date") @db.Date
+  description     String?
+  proofUrl        String?   @map("proof_url")
+  proofFilePath   String?   @map("proof_file_path")
+  projectId       String?   @map("project_id") @db.Uuid
+  status          String
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  member         Member              @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  category       AchievementCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  project        Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  certificates   Certificate[]
+  historyEntries HistoryEntry[]
+
+  @@index([memberId])
+  @@index([categoryId])
+  @@index([projectId])
+  @@index([status, achievementDate(sort: Desc)])
+  @@map("achievements")
+}
+
+/// One review record per piece of content. `content_id` has no foreign key: it points to a different
+/// table per `content_type`, and the submissions service checks it (schema.md §15.1).
+model Submission {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contentType    String    @map("content_type")
+  contentId      String    @map("content_id") @db.Uuid
+  authorMemberId String    @map("author_member_id") @db.Uuid
+  status         String
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt     DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewedBy     String?   @map("reviewed_by") @db.Uuid
+  feedback       String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  author  Member                    @relation(fields: [authorMemberId], references: [id], onDelete: Restrict)
+  history SubmissionStatusHistory[]
+
+  @@unique([contentType, contentId])
+  @@index([authorMemberId])
+  @@index([status, submittedAt])
+  @@map("submissions")
+}
+
+model SubmissionStatusHistory {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  fromStatus   String?  @map("from_status")
+  toStatus     String   @map("to_status")
+  changedBy    String   @map("changed_by") @db.Uuid
+  feedback     String?
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, changedAt])
+  @@map("submission_status_history")
+}
+
+/// In-app messages for one account (schema.md §22).
+model Notification {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  title     String
+  message   String
+  data      Json      @default("{}")
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+/// schema.md §16. Issued for exactly one participation or achievement, never deleted (CER-01, CER-07).
+/// The document is drawn from this row on request, so `file_path` stays empty (ADR 0030 §1).
+model Certificate {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId         String    @map("member_id") @db.Uuid
+  title            String
+  certificateType  String    @map("certificate_type")
+  eventId          String?   @map("event_id") @db.Uuid
+  achievementId    String?   @map("achievement_id") @db.Uuid
+  participationId  String?   @map("participation_id") @db.Uuid
+  issueDate        DateTime  @map("issue_date") @db.Date
+  issuedBy         String    @map("issued_by") @db.Uuid
+  verificationCode String    @unique @map("verification_code")
+  filePath         String?   @map("file_path")
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy        String?   @map("revoked_by") @db.Uuid
+  revocationReason String?   @map("revocation_reason")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member        Member              @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  event         Event?              @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  achievement   Achievement?        @relation(fields: [achievementId], references: [id], onDelete: Restrict)
+  participation EventParticipation? @relation(fields: [participationId], references: [id], onDelete: Restrict)
+
+  @@index([memberId])
+  @@index([eventId])
+  @@index([achievementId])
+  @@index([participationId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("certificates")
+}
+
+model PostType {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String  @unique
+  name        String
+  description String?
+
+  posts Post[]
+
+  @@map("post_types")
+}
+
+model Post {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug               String    @unique
+  authorMemberId     String    @map("author_member_id") @db.Uuid
+  typeId             String    @map("type_id") @db.Uuid
+  title              String
+  excerpt            String
+  coverUrl           String?   @map("cover_url")
+  body               String
+  readingTimeMinutes Int       @map("reading_time_minutes")
+  status             String
+  submittedAt        DateTime? @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt         DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  reviewedBy         String?   @map("reviewed_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  author Member    @relation(fields: [authorMemberId], references: [id], onDelete: Restrict)
+  type   PostType  @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  tags   PostTag[]
+
+  @@index([authorMemberId])
+  @@index([typeId])
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("posts")
+}
+
+model Tag {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  posts    PostTag[]
+  projects ProjectTag[]
+
+  @@map("tags")
+}
+
+model PostTag {
+  postId String @map("post_id") @db.Uuid
+  tagId  String @map("tag_id") @db.Uuid
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
+  @@map("post_tags")
+}
+
+model ProjectCategory {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  slug         String  @unique
+  description  String?
+  displayOrder Int     @map("display_order")
+  isActive     Boolean @default(true) @map("is_active")
+
+  projects Project[]
+
+  @@map("project_categories")
+}
+
+model Project {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String    @unique
+  title       String
+  summary     String
+  description String?
+  categoryId  String    @map("category_id") @db.Uuid
+  coverUrl    String?   @map("cover_url")
+  repoUrl     String?   @map("repo_url")
+  demoUrl     String?   @map("demo_url")
+  startedAt   DateTime? @map("started_at") @db.Date
+  completedAt DateTime? @map("completed_at") @db.Date
+  status      String
+  createdBy   String    @map("created_by") @db.Uuid
+  reviewedBy  String?   @map("reviewed_by") @db.Uuid
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  category       ProjectCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  team           ProjectMember[]
+  tags           ProjectTag[]
+  achievements   Achievement[]
+  historyEntries HistoryEntry[]
+
+  @@index([categoryId])
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String  @map("project_id") @db.Uuid
+  memberId     String? @map("member_id") @db.Uuid
+  externalName String? @map("external_name")
+  role         String?
+  displayOrder Int     @map("display_order")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  member  Member? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, memberId])
+  @@unique([projectId, displayOrder])
+  @@index([memberId])
+  @@map("project_members")
+}
+
+model ProjectTag {
+  projectId String @map("project_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@index([tagId])
+  @@map("project_tags")
+}
+
+model PublicationType {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String  @unique
+  name        String
+  description String?
+
+  publications Publication[]
+
+  @@map("publication_types")
+}
+
+model Publication {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                       String    @unique
+  title                      String
+  abstract                   String
+  publicationTypeId          String    @map("publication_type_id") @db.Uuid
+  venue                      String
+  publicationDate            DateTime  @map("publication_date") @db.Date
+  doi                        String?
+  xploreUrl                  String?   @map("xplore_url")
+  /// Path in the private bucket, never an address: see ADR 0034.
+  pdfUrl                     String?   @map("pdf_url")
+  pdfRedistributionConfirmed Boolean   @default(false) @map("pdf_redistribution_confirmed")
+  status                     String
+  createdBy                  String    @map("created_by") @db.Uuid
+  reviewedBy                 String?   @map("reviewed_by") @db.Uuid
+  publishedAt                DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  type           PublicationType     @relation(fields: [publicationTypeId], references: [id], onDelete: Restrict)
+  authors        PublicationAuthor[]
+  historyEntries HistoryEntry[]
+
+  @@index([publicationTypeId])
+  @@index([status, publicationDate(sort: Desc)])
+  @@map("publications")
+}
+
+model PublicationAuthor {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicationId String  @map("publication_id") @db.Uuid
+  memberId      String? @map("member_id") @db.Uuid
+  externalName  String? @map("external_name")
+  authorOrder   Int     @map("author_order")
+
+  publication Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  member      Member?     @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([publicationId, memberId])
+  @@unique([publicationId, authorOrder])
+  @@index([memberId])
+  @@map("publication_authors")
+}
+
+/// schema.md §17. One live album per event (partial unique index in the migration).
+model GalleryAlbum {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String    @unique
+  title       String
+  description String?
+  year        Int
+  eventId     String?   @map("event_id") @db.Uuid
+  /// The address of one of its pictures. NULL = the first one.
+  coverUrl    String?   @map("cover_url")
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  event Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  items GalleryItem[]
+
+  @@index([eventId])
+  @@index([year(sort: Desc), createdAt(sort: Desc)])
+  @@map("gallery_albums")
+}
+
+enum GalleryItemType {
+  IMAGE
+  VIDEO_EMBED
+
+  @@map("gallery_item_type")
+}
+
+/// Width and height are not in schema.md: the page needs them to keep room for a picture that has
+/// not loaded yet (ADR 0035 §4).
+model GalleryItem {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  albumId      String          @map("album_id") @db.Uuid
+  type         GalleryItemType
+  /// Pictures only.
+  storagePath  String?         @map("storage_path")
+  /// Of the picture, or of the embedded player.
+  url          String
+  width        Int?
+  height       Int?
+  caption      String?
+  altText      String?         @map("alt_text")
+  takenAt      DateTime?       @map("taken_at") @db.Date
+  displayOrder Int             @map("display_order")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+
+  album GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Restrict)
+
+  @@index([albumId, displayOrder])
+  @@map("gallery_items")
+}
+
+/// schema.md §20. Points at what it is about instead of repeating it (HIS-03).
+model HistoryEntry {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String
+  description   String?
+  entryDate     DateTime  @map("entry_date") @db.Date
+  /// Always that of `entry_date` (CHECK in the migration).
+  year          Int
+  imageUrl      String?   @map("image_url")
+  eventId       String?   @map("event_id") @db.Uuid
+  projectId     String?   @map("project_id") @db.Uuid
+  achievementId String?   @map("achievement_id") @db.Uuid
+  publicationId String?   @map("publication_id") @db.Uuid
+  sessionId     String?   @map("session_id") @db.Uuid
+  /// Among entries of one day.
+  displayOrder  Int       @default(0) @map("display_order")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  event       Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  achievement Achievement? @relation(fields: [achievementId], references: [id], onDelete: SetNull)
+  publication Publication? @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  session     Session?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([entryDate, displayOrder])
+  @@index([eventId])
+  @@index([projectId])
+  @@index([achievementId])
+  @@index([publicationId])
+  @@index([sessionId])
+  @@map("history_entries")
 }

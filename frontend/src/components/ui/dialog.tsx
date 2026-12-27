@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { buttonClassName } from './button';
 
 /**
  * shadcn Dialog and AlertDialog (base-nova) on Base UI, restyled to the tokens (ADR 0007 §1):
@@ -51,7 +52,11 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-md right-md inline-flex size-10 items-center justify-center rounded-sm text-secondary transition-colors duration-fast hover:bg-page hover:text-primary"
+          className={buttonClassName(
+            'ghost',
+            'absolute top-md right-md',
+            'icon',
+          )}
         >
           <X aria-hidden strokeWidth={1.5} className="size-5" />
         </DialogPrimitive.Close>

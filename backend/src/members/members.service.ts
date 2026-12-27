@@ -21,6 +21,22 @@ export interface CreateMemberInput {
   email?: string | null;
   /** Stored as given; the roster import passes it already normalised (ADR 0006 §2). */
   ieeeId?: string | null;
+  phone?: string | null;
+  studentId?: string | null;
+  department?: string | null;
+  batch?: string | null;
+  /** The rest of the record, when an admin fills in the whole form (Phase 17). */
+  details?: Pick<
+    Prisma.MemberUncheckedCreateInput,
+    | 'preferredName'
+    | 'bio'
+    | 'university'
+    | 'section'
+    | 'joiningDate'
+    | 'alumniSince'
+    | 'ieeeMembershipStatus'
+    | 'ieeeCsMembershipStatus'
+  >;
   /** Who is creating this member; recorded in the audit row (ROLE-03). */
   actor: AuditActor;
   /** Names the flow in the `CREATE` audit row, for example `admin-invite` (ADR 0008 §6). */
@@ -30,8 +46,8 @@ export interface CreateMemberInput {
 }
 
 /**
- * Internal service: no controller in this phase. Other modules create members through it so slug
- * generation and auditing happen in exactly one place (AGENTS.md §6).
+ * The one place a member row is created, so slug generation and auditing cannot be skipped
+ * (AGENTS.md §6).
  */
 @Injectable()
 export class MembersService {
@@ -93,11 +109,16 @@ export class MembersService {
     });
     const member = await tx.member.create({
       data: {
+        ...input.details,
         slug,
         fullName: input.fullName,
         userId: input.userId ?? null,
         email: input.email ?? null,
         ieeeId: input.ieeeId ?? null,
+        phone: input.phone ?? null,
+        studentId: input.studentId ?? null,
+        department: input.department ?? null,
+        batch: input.batch ?? null,
         membershipStatusId: status.id,
       },
     });

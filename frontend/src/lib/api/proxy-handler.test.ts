@@ -193,6 +193,60 @@ describe('proxyToApi', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['forwards a 10 MB report', 10 * 1024 * 1024 + 500, 200],
+    ['rejects an upload past the limit', 10 * 1024 * 1024 + 200_000, 413],
+  ])('%s', async (_label, size, status) => {
+    const contentType = 'multipart/form-data; boundary=x';
+    const fetchMock = upstreamReturning(Response.json({}));
+    const response = await proxyToApi(
+      new Request(`${SITE}/api/proxy/v1/admin/partners/1/logo`, {
+        method: 'POST',
+        headers: {
+          'sec-fetch-site': 'same-origin',
+          'content-type': contentType,
+        },
+        body: new Uint8Array(size),
+      }),
+      ['v1', 'admin', 'partners', '1', 'logo'],
+      deps(fetchMock),
+    );
+    expect(response.status).toBe(status);
+  });
+
+  it.each([
+    ['203.0.113.7', '203.0.113.7'],
+    ['made-up, 203.0.113.7', '203.0.113.7'],
+    ['::ffff:203.0.113.7', '203.0.113.7'],
+    ['2001:db8::1', '2001:db8::1'],
+  ])('tells the API who is asking: %s', async (forwarded, expected) => {
+    const fetchMock = upstreamReturning(Response.json({}));
+    const send = (sharedSecret?: string) =>
+      proxyToApi(
+        new Request(`${SITE}/api/proxy/v1/things`, {
+          headers: {
+            'x-forwarded-for': forwarded,
+            'x-client-ip': 'forged',
+            'x-proxy-secret': 'forged',
+          },
+        }),
+        ['v1', 'things'],
+        { ...deps(fetchMock), sharedSecret },
+      );
+    const sent = (call: number) =>
+      new Headers(
+        (fetchMock.mock.calls as unknown as [string, RequestInit][])[call][1]
+          .headers,
+      );
+    await send('s'.repeat(32));
+    expect(sent(0).get('x-client-ip')).toBe(expected);
+    expect(sent(0).get('x-proxy-secret')).toBe('s'.repeat(32));
+    // Without a secret nothing is sent, least of all the browser's own claim.
+    await send();
+    expect(sent(1).get('x-client-ip')).toBeNull();
+    expect(sent(1).get('x-proxy-secret')).toBeNull();
+  });
+
   it('answers 502 when the API is unreachable and 504 when it times out', async () => {
     const unreachable = jest.fn(() =>
       Promise.reject(new TypeError('fetch failed')),
