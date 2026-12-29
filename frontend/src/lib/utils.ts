@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge<'type-scale'>({
       'type-scale': [
         {
           type: [
+            'hero',
             'display',
             'h1',
             'h2',

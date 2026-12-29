@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { getAboutContent } from '@/features/about/public-about';
 import type { AboutContent } from '@/features/about/types';
 import { getAchievements } from '@/features/achievements/public-achievements';
@@ -10,6 +10,7 @@ import type { PublicPartner } from '@/features/partners/types';
 import type { Committee } from '@/features/organization/types';
 import { getHiddenSections } from '@/features/settings/home-sections';
 import { getPublicSettings } from '@/features/settings/public-site';
+import { getStatistics } from '@/features/statistics/public-statistics';
 import HomePage from './page';
 
 jest.mock('@/features/about/public-about');
@@ -105,12 +106,23 @@ describe('HomePage', () => {
     jest.mocked(getEventFilters).mockResolvedValue(null);
   });
 
-  it('shows events by status, starting with the most current ones (HOME-05)', async () => {
+  it('lists events with the most current first, and links the kinds of event (HOME-05)', async () => {
+    const make = (title: string, status: EventCard['status']) => ({
+      ...EVENT,
+      title,
+      slug: title.toLowerCase(),
+      status,
+    });
+    const events = [
+      make('Rust', 'COMPLETED'),
+      make('Go', 'ONGOING'),
+      make('Zig', 'UPCOMING'),
+    ];
     jest.mocked(getEvents).mockImplementation(({ status }) =>
       Promise.resolve({
-        items: status === 'COMPLETED' ? [EVENT] : [],
+        items: events.filter((event) => event.status === status),
         nextCursor: null,
-        total: 0,
+        total: 1,
       }),
     );
     jest.mocked(getEventFilters).mockResolvedValue({
@@ -118,31 +130,56 @@ describe('HomePage', () => {
       categories: [{ slug: 'workshop', name: 'Workshop', eventCount: 1 }],
     });
     await show({}, []);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Completed',
-    ]);
-    expect(screen.getByRole('link', { name: /Rust night/ })).toHaveAttribute(
+    expect(
+      screen
+        .getAllByRole('link', { name: /Workshop, Room 1/ })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/events/go', '/events/zig', '/events/rust']);
+    // On a narrow screen the first event is a picture with a caption instead of its row.
+    expect(
+      screen.getByRole('link', { name: /On now, 1 Mar, Room 1/ }),
+    ).toHaveAttribute('href', '/events/go');
+    expect(screen.getByRole('link', { name: 'Workshop' })).toHaveAttribute(
       'href',
-      '/events/rust-2026',
+      '/events?category=workshop',
     );
-    // The strip holds a second copy for the loop; only one may be announced.
-    expect(screen.getAllByRole('link', { name: 'Workshop' })).toHaveLength(1);
   });
 
-  it('opens with the headline and both ways on, also for an empty chapter', async () => {
+  it('shows members, events hosted so far and years, but no number that is 0 (HOME-04)', async () => {
+    jest.mocked(getStatistics).mockResolvedValueOnce([
+      { key: 'MEMBERS', label: 'Active members', value: 1400 },
+      { key: 'EVENTS', label: 'Events', value: 12 },
+      { key: 'PROJECTS', label: 'Projects', value: 7 },
+    ]);
+    jest.mocked(getEvents).mockImplementation(({ status }) =>
+      Promise.resolve({
+        items: [],
+        nextCursor: null,
+        total: status === 'UPCOMING' ? 2 : 0,
+      }),
+    );
+    await show(null, null);
+    const cards = () =>
+      within(screen.getByRole('region', { name: 'The chapter in numbers' }))
+        .getAllByRole('definition')
+        .map((one) => one.querySelector('.sr-only')!.textContent);
+    expect(cards()).toEqual(['1,400', '10', '5+']);
+    expect(screen.getByText('Events hosted')).toBeInTheDocument();
+  });
+
+  it('opens with what the chapter does and one way in, also for an empty chapter', async () => {
     await show({}, []);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Building the Next Generation of Computing Leaders',
+      'Build software with other students at Leading University',
     );
-    expect(screen.getByText('Our chapter')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Explore Chapter' }),
-    ).toHaveAttribute('href', '/about');
-    expect(screen.getAllByRole('link', { name: 'Join Us' })).toHaveLength(2);
+    expect(screen.getByText(/^The Our chapter runs/)).toBeInTheDocument();
+    const ways = screen.getAllByRole('link', { name: 'Apply to join' });
+    expect(ways).toHaveLength(2);
+    for (const way of ways) expect(way).toHaveAttribute('href', '/join');
     expect(headings()).toEqual([
-      'Three good reasons to join',
-      'Sponsors & collaborations',
-      'Ready to become part of the chapter?',
+      'What you can do here',
+      'Sponsors and collaborations',
+      'Come and build with us',
     ]);
     expect(
       screen.getByText('No sponsors or partners to show yet.'),
@@ -151,15 +188,18 @@ describe('HomePage', () => {
   });
 
   it('previews the first paragraph about the chapter and its featured partners', async () => {
-    await show({ intro: '<p>First words.</p><p>More words.</p>' }, [
-      partner('Acme', true),
-      partner('Other', false),
-    ]);
-    expect(screen.getByText('First words.')).toBeInTheDocument();
-    expect(screen.queryByText('More words.')).toBeNull();
+    await show(
+      { intro: '<p>First <b>words</b> &amp; so on.</p><p>More words.</p>' },
+      [partner('Acme', true), partner('Other', false)],
+    );
     expect(
-      screen.getByRole('link', { name: 'Learn more about the chapter' }),
+      screen.getByRole('heading', { name: 'Who we are' }).nextElementSibling,
+    ).toHaveTextContent(/^First words & so on\.$/);
+    expect(
+      screen.getByRole('link', { name: 'More about the chapter' }),
     ).toHaveAttribute('href', '/about');
+    // The robot's licence asks for its source to be named.
+    expect(screen.getByRole('link', { name: 'R4X Bot' })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Acme.*new tab/ }),
     ).toBeInTheDocument();
@@ -175,16 +215,18 @@ describe('HomePage', () => {
   it('leaves out a section that is switched off, and does not load it (ADM-07)', async () => {
     jest.mocked(getPublicPartners).mockClear();
     jest.mocked(getHiddenSections).mockResolvedValue(['PILLARS', 'PARTNERS']);
-    await show({ intro: '<p>First words.</p>' }, [partner('Acme', true)]);
-    expect(screen.getByText('First words.')).toBeInTheDocument();
-    expect(screen.queryByText('Three good reasons to join')).toBeNull();
-    expect(screen.queryByText('Sponsors & collaborations')).toBeNull();
+    await show({ intro: '<p>First <b>words</b> &amp; so on.</p>' }, [
+      partner('Acme', true),
+    ]);
+    expect(screen.getByText('Who we are')).toBeInTheDocument();
+    expect(screen.queryByText('What you can do here')).toBeNull();
+    expect(screen.queryByText('Sponsors and collaborations')).toBeNull();
     expect(getPublicPartners).not.toHaveBeenCalled();
   });
 
   it('keeps the hero and the way to join when the API cannot be reached', async () => {
     await show(null, null);
-    expect(headings()).toEqual(['Ready to become part of the chapter?']);
+    expect(headings()).toEqual(['Come and build with us']);
   });
 });
 

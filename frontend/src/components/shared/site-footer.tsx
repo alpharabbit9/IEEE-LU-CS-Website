@@ -12,7 +12,7 @@ interface SiteFooterProps {
 }
 
 const LINK =
-  'type-body text-secondary underline-offset-4 hover:text-primary hover:underline';
+  'inline-flex min-h-11 items-center type-body text-secondary underline-offset-4 lg:min-h-8 hover:text-primary hover:underline';
 
 /**
  * Columns from the FOOTER navigation, then Contact from the settings, then the base row. Columns
@@ -34,14 +34,14 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
   return (
     <footer className="border-t border-border">
       {(hasLinks || hasContact) && (
-        <div className="page-container grid gap-xl py-2xl lg:grid-cols-4">
+        <div className="page-container grid grid-cols-2 gap-x-md gap-y-lg py-2xl lg:grid-cols-4 lg:gap-xl">
           {hasLinks && (
             <nav
               aria-label="Footer"
-              className="grid gap-xl sm:grid-cols-2 lg:col-span-3 lg:grid-cols-3"
+              className="max-lg:contents lg:col-span-3 lg:grid lg:grid-cols-3 lg:gap-xl"
             >
               {looseLinks.length > 0 && (
-                <ul className="flex flex-col gap-sm">
+                <ul className="flex flex-col">
                   {looseLinks.map((item) => (
                     <li key={item.id}>
                       <NavLink url={item.url ?? '/'} className={LINK}>
@@ -62,7 +62,7 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
                       column.label
                     )}
                   </h2>
-                  <ul className="flex flex-col gap-sm">
+                  <ul className="flex flex-col">
                     {column.children.map((child) => (
                       <li key={child.id}>
                         <NavLink url={child.url ?? '/'} className={LINK}>
@@ -76,9 +76,9 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
             </nav>
           )}
           {hasContact && (
-            <section className="flex flex-col gap-sm">
+            <section className="flex min-w-0 flex-col gap-sm break-words">
               <h2 className="type-h4 text-primary">Contact</h2>
-              <ul className="flex flex-col gap-sm">
+              <ul className="flex flex-col">
                 {email && (
                   <li>
                     <a href={`mailto:${email}`} className={LINK}>
@@ -95,7 +95,7 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
                 ))}
                 {place && (
                   <li>
-                    <address className="type-body text-secondary not-italic">
+                    <address className="py-sm type-body lg:py-xs text-secondary not-italic">
                       {place}
                     </address>
                   </li>

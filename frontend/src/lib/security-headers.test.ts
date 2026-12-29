@@ -10,8 +10,10 @@ const policy = (over: object = {}) =>
   });
 
 it('lets only scripts with this request’s nonce run', () => {
-  expect(policy()).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic';");
-  expect(policy()).not.toContain('unsafe-eval');
+  expect(policy()).toContain(
+    "script-src 'self' 'nonce-abc' 'strict-dynamic' 'wasm-unsafe-eval';",
+  );
+  expect(policy()).not.toContain(" 'unsafe-eval'");
   expect(policy()).toContain("frame-ancestors 'none'");
 });
 

@@ -117,8 +117,7 @@ export function NavDropdown({
         className={cn(
           triggerClassName,
           'inline-flex items-center gap-xs',
-          containsCurrent &&
-            'underline decoration-primary-500 decoration-2 underline-offset-8',
+          containsCurrent && 'font-semibold opacity-100',
         )}
       >
         {item.label}

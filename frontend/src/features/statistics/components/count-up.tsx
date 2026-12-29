@@ -10,7 +10,17 @@ const FALLBACK_MS = 320;
  * Counts from 0 to its value the first time it is scrolled to (HOME-04). The server sends the
  * final number, and it stays put without scripts, with reduced motion, or when already on screen.
  */
-export function CountUp({ value }: { value: number }) {
+export function CountUp({
+  value,
+  suffix = '',
+  duration: ownDuration,
+}: {
+  value: number;
+  /** Stands behind the number all the time, such as the plus in "5+". */
+  suffix?: string;
+  /** In milliseconds, where the count itself is the thing to watch. */
+  duration?: number;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -26,12 +36,14 @@ export function CountUp({ value }: { value: number }) {
     }
     let frame = 0;
     const show = (number: number) => {
-      element.textContent = FORMAT.format(number);
+      element.textContent = FORMAT.format(number) + suffix;
     };
     const duration =
-      Number.parseFloat(
+      ownDuration ??
+      (Number.parseFloat(
         getComputedStyle(element).getPropertyValue('--duration-slow'),
-      ) || FALLBACK_MS;
+      ) ||
+        FALLBACK_MS);
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
@@ -51,13 +63,13 @@ export function CountUp({ value }: { value: number }) {
       cancelAnimationFrame(frame);
       show(value);
     };
-  }, [value]);
+  }, [value, suffix, ownDuration]);
 
   return (
     <>
-      <span className="sr-only">{FORMAT.format(value)}</span>
+      <span className="sr-only">{FORMAT.format(value) + suffix}</span>
       <span ref={ref} aria-hidden data-count-up>
-        {FORMAT.format(value)}
+        {FORMAT.format(value) + suffix}
       </span>
     </>
   );

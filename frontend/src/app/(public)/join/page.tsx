@@ -37,7 +37,7 @@ export default function JoinPage() {
     <>
       <PageHero title="Join the chapter" lead={LEAD} motif="mesh" />
       <div className="page-container grid gap-2xl py-3xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-4xl">
-        <section className="flex flex-col gap-lg lg:sticky lg:top-xl lg:self-start">
+        <section className="flex flex-col gap-lg lg:sticky lg:top-24 lg:self-start">
           <h2 className="type-h2 text-primary">How it works</h2>
           <ol className="flex flex-col">
             {STEPS.map(({ title, text }, index) => (

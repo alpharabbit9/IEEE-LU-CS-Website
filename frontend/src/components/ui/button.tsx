@@ -29,9 +29,9 @@ const SIZES = {
 
 export type ButtonSize = keyof typeof SIZES;
 
-/** A ghost button on a near-black surface, where the usual tint and ink would not fit. */
-export const GHOST_ON_INVERSE =
-  'text-inverse hover:bg-transparent hover:text-primary-500 active:bg-transparent active:text-primary-500';
+/** A ghost button on the floating bar, in the colour the bar has at the moment. */
+export const GHOST_ON_BAR =
+  'rounded-md text-current hover:bg-current/10 hover:text-current active:bg-current/10 active:text-current';
 
 /** For links that look like buttons (`<Link className={buttonClassName('primary')}>`). */
 export function buttonClassName(

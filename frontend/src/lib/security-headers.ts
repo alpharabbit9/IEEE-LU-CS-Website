@@ -22,8 +22,9 @@ export function contentSecurityPolicy({
   const sentry = sentryDsn ? ` ${new URL(sentryDsn).origin}` : '';
   return [
     "default-src 'self'",
+    // The 3D robot on Home needs WebAssembly; 'wasm-unsafe-eval' allows that and no script eval.
     // The development server rebuilds code with eval; a built website never does.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDevelopment ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${storage}`,
     "font-src 'self'",

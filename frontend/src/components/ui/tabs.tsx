@@ -31,7 +31,7 @@ export function TabsTab({
       className={cn(
         '-mb-px min-h-11 border-b-2 border-transparent px-sm py-sm type-body font-medium whitespace-nowrap text-secondary',
         'transition-colors duration-fast hover:text-primary',
-        'data-selected:border-primary-500 data-selected:text-primary',
+        'data-active:border-primary-500 data-active:text-primary',
         className,
       )}
       {...props}

@@ -3,10 +3,10 @@ import { ADMIN, expectSound, signIn } from './helpers';
 
 // plan.md Phase 41, ADR 0038. Every section is switched off and back on; what Home says is compared.
 const HEADINGS = [
-  /Three good reasons/,
+  /What you can do here/,
   /^Events$/,
   /^Our team$/,
-  /^Sponsors & collaborations$/,
+  /^Sponsors and collaborations$/,
 ];
 
 test('a Super Admin switches sections of Home off and on', async ({ page }) => {
@@ -27,13 +27,15 @@ test('a Super Admin switches sections of Home off and on', async ({ page }) => {
   await toggle();
   try {
     // Only the closing call is left under the hero.
-    await expect(page.locator('main h2')).toHaveText([/Ready to become part/]);
+    await expect(page.locator('main h2')).toHaveText([
+      /Come and build with us/,
+    ]);
     await expectSound(page);
   } finally {
     await toggle();
   }
   await expect(
-    page.getByRole('region', { name: 'The chapter in numbers' }),
+    page.getByRole('group', { name: 'The chapter in numbers' }),
   ).toHaveCount(1);
   for (const heading of HEADINGS) {
     await expect(

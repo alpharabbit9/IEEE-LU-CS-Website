@@ -4,7 +4,7 @@ import { Popover } from '@base-ui/react/popover';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { buttonClassName, GHOST_ON_INVERSE } from '@/components/ui/button';
+import { buttonClassName, GHOST_ON_BAR } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatWhen } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ export function NotificationBell() {
         }
         className={buttonClassName(
           'ghost',
-          cn(GHOST_ON_INVERSE, 'relative'),
+          cn(GHOST_ON_BAR, 'relative'),
           'icon',
         )}
       >

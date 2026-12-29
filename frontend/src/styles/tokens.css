@@ -32,6 +32,10 @@
 
   /* §2.3 Surfaces and text */
   --bg-page: #f7eae2;
+  /* A card with a hairline edge, a step off the page; the robot's room has the same colour. */
+  --surface-raised: #fcf6f2;
+  /* Lit by the robot's lamp, this comes out as `surface-raised`. */
+  --robot-floor: #e7ddd4;
   --surface-card: #ffffff;
   /* Near-black bar behind the logo, whose white lettering is never recoloured (§1). */
   --surface-inverse: #161316;
@@ -55,8 +59,8 @@
   --space-3xl: 64px;
   --space-4xl: 96px;
 
-  /* §4 Layout: container max-width, side gutters space-md (mobile) and space-lg (desktop) */
-  --container-max: 1200px;
+  /* ADR 0044: pages use the width of the screen; design.md §4 had 1200px and a space-lg gutter. */
+  --container-max: 1920px;
   --page-gutter: var(--space-md);
 
   /* §5 Borders */
@@ -68,6 +72,10 @@
   --duration-slow: 320ms;
 
   /* §3 Type scale, mobile column. Style = size / line-height / weight. */
+  /* ADR 0044: the headline of Home grows with the screen. */
+  --type-hero-size: clamp(2.5rem, 1.75rem + 2.75vw, 5rem);
+  --type-hero-leading: 1.05;
+  --type-hero-weight: 600;
   --type-display-size: 2.25rem;
   --type-display-leading: 1.15;
   --type-display-weight: 600;
@@ -100,7 +108,7 @@
 /* Desktop breakpoint (design.md §4: 1024px and up). Tablet keeps the mobile column. */
 @media (min-width: 64rem) {
   :root {
-    --page-gutter: var(--space-lg);
+    --page-gutter: clamp(var(--space-lg), 4vw, 72px);
 
     /* §3 Type scale, desktop column. Only the sizes differ. */
     --type-display-size: 3rem;
@@ -125,6 +133,8 @@
 
   /* §2.3 Surfaces and text */
   --bg-page: #453027;
+  --surface-raised: #503b2f;
+  --robot-floor: #64564d;
   --surface-card: #5a4436;
   --border: #6b5342;
   --border-strong: #ad9280;
@@ -150,6 +160,8 @@
 
     /* §2.3 Surfaces and text */
     --bg-page: #453027;
+    --surface-raised: #503b2f;
+    --robot-floor: #64564d;
     --surface-card: #5a4436;
     --border: #6b5342;
     --border-strong: #ad9280;

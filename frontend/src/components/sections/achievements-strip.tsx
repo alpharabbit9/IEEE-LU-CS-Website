@@ -1,51 +1,42 @@
 import Link from 'next/link';
-import { IconTile } from '@/components/shared/icon-tile';
-import { Reveal } from '@/components/shared/reveal';
-import { CARD } from '@/components/ui/card';
-import { CategoryIcon } from '@/features/achievements/category-icon';
 import type { AchievementCardData } from '@/features/achievements/types';
-import { cn } from '@/lib/utils';
 import { SectionHeading } from './section-heading';
 
-/** HOME-09, design.md §13.6: one line per achievement, an icon instead of a photo. */
+/** The ink of everything inside follows the dark band, in both themes. */
+const ON_INK =
+  'inverse-surface [--text-primary:var(--text-inverse)] [--text-secondary:var(--text-inverse)]';
+
+/** HOME-09: one line per achievement, the result first, on the one dark band of the page. */
 export function AchievementsStrip({ items }: { items: AchievementCardData[] }) {
   if (items.length === 0) return null;
   return (
-    <section className="page-container flex flex-col gap-xl">
-      <SectionHeading
-        title="What our members achieved"
-        lead="From campus contests to national stages"
-        links={[{ href: '/achievements', label: 'See all achievements' }]}
-      />
-      <ul className={cn(CARD, 'flex flex-col overflow-hidden')}>
-        {items.map(
-          ({ id, category, rank, title, eventName, author }, index) => (
-            <Reveal
-              as="li"
-              key={id}
-              index={index}
-              className="border-b border-border last:border-0"
-            >
+    <section className={ON_INK}>
+      <div className="page-container flex flex-col gap-xl py-3xl lg:gap-2xl lg:py-4xl">
+        <SectionHeading
+          title="What our members won"
+          links={[{ href: '/achievements', label: 'All achievements' }]}
+        />
+        <ul className="divide-y divide-border-strong/40">
+          {items.map(({ id, rank, title, eventName, author, category }) => (
+            <li key={id}>
               <Link
                 href={`/members/${author.slug}`}
-                className="group flex items-center gap-md px-lg py-md transition-colors duration-fast hover:bg-page"
+                className="group grid gap-x-3xl gap-y-xs py-md lg:py-lg lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] lg:items-baseline"
               >
-                <IconTile className="transition-[rotate] duration-base ease-out motion-safe:group-hover:-rotate-6">
-                  <CategoryIcon slug={category.slug} className="size-6" />
-                </IconTile>
-                <span className="flex min-w-0 flex-1 flex-col gap-xs sm:flex-row sm:items-baseline sm:justify-between sm:gap-lg">
-                  <span className="type-h4 break-words text-primary">
-                    {[rank, eventName ?? title].filter(Boolean).join(', ')}
-                  </span>
-                  <span className="shrink-0 type-body text-secondary">
-                    {author.fullName}
-                  </span>
+                <span className="type-h1 text-primary-500">
+                  {rank ?? category.name}
+                </span>
+                <span className="type-h2 break-words decoration-primary-500 decoration-2 underline-offset-4 group-hover:underline">
+                  {eventName ?? title}
+                </span>
+                <span className="type-body-lg lg:text-right">
+                  {author.fullName}
                 </span>
               </Link>
-            </Reveal>
-          ),
-        )}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

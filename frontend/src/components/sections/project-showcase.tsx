@@ -1,34 +1,27 @@
-import { Reveal } from '@/components/shared/reveal';
-import { ProjectCard } from '@/features/projects/components/public/project-card';
+import { ProjectTeaser } from '@/features/projects/components/public/project-teaser';
 import type { Project } from '@/features/projects/types';
 import { SectionHeading } from './section-heading';
 
-/** HOME-08: what members built, with the team linked to their profiles. */
+/** HOME-08: what members built, with the team linked to their profiles. The first one leads. */
 export function ProjectShowcase({ projects }: { projects: Project[] }) {
   if (projects.length === 0) return null;
   const [first, ...rest] = projects;
   return (
-    <section className="page-container flex flex-col gap-xl">
+    <section className="page-container flex flex-col gap-xl lg:gap-2xl">
       <SectionHeading
         title="Built by our members"
-        lead="Projects that left the lab"
-        links={[{ href: '/innovations', label: 'Explore Member Showcase' }]}
+        links={[{ href: '/innovations', label: 'All projects' }]}
       />
-      <ul className="grid gap-lg md:grid-cols-2">
-        <Reveal as="li" className="flex min-w-0 md:col-span-2">
-          <ProjectCard project={first} headingLevel="h3" isWide />
-        </Reveal>
-        {rest.map((project, index) => (
-          <Reveal
-            as="li"
-            key={project.slug}
-            index={index}
-            className="flex min-w-0 md:last:odd:col-span-2"
-          >
-            <ProjectCard project={project} headingLevel="h3" />
-          </Reveal>
-        ))}
-      </ul>
+      <ProjectTeaser project={first} isLead />
+      {rest.length > 0 && (
+        <ul className="grid gap-x-3xl gap-y-xl lg:grid-cols-2">
+          {rest.map((project) => (
+            <li key={project.slug}>
+              <ProjectTeaser project={project} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

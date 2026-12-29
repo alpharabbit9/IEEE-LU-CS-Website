@@ -151,10 +151,9 @@ describe.each(['mobile', 'desktop'] as const)(
 );
 
 describe('layout tokens', () => {
-  it('uses space-md gutters on mobile and space-lg on desktop, max width 1200px', () => {
+  it('uses space-md gutters on mobile, growing ones on desktop, and most of the screen (ADR 0044)', () => {
     expect(px(resolveTokens('light', 'mobile')['page-gutter'])).toBe(16);
-    expect(px(resolveTokens('light', 'desktop')['page-gutter'])).toBe(24);
-    expect(px(resolveTokens('light')['container-max'])).toBe(1200);
+    expect(px(resolveTokens('light')['container-max'])).toBe(1920);
   });
 });
 

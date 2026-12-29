@@ -9,7 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { buttonClassName, GHOST_ON_INVERSE } from '@/components/ui/button';
+import { buttonClassName, GHOST_ON_BAR } from '@/components/ui/button';
 import type { NavItem } from '@/features/settings/types';
 import { ThemeToggle } from '@/features/theme/components/theme-toggle';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         aria-label="Open menu"
         className={buttonClassName(
           'ghost',
-          cn(GHOST_ON_INVERSE, 'lg:hidden'),
+          cn(GHOST_ON_BAR, 'lg:hidden'),
           'icon',
         )}
       >

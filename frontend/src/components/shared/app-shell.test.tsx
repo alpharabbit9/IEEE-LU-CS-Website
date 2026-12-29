@@ -48,9 +48,9 @@ describe('AppShell', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: /theme/ })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Join Us' })).toHaveFocus();
-    await user.tab();
     expect(screen.getByRole('link', { name: 'Login' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Join Us' })).toHaveFocus();
 
     await user.tab();
     expect(screen.getByRole('button', { name: 'Page control' })).toHaveFocus();
@@ -64,7 +64,7 @@ describe('AppShell', () => {
     expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   });
 
-  it('shows the home logo and only Join Us and Login in the header when signed out and without menu items', () => {
+  it('shows the home logo and only Login and Join Us in the header when signed out and without menu items', () => {
     renderShell(false);
 
     const header = screen.getByRole('banner');
@@ -74,8 +74,8 @@ describe('AppShell', () => {
     const links = within(header).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
-      '/join',
       '/login',
+      '/join',
     ]);
     expect(
       within(header).queryByRole('button', { name: /profile/i }),

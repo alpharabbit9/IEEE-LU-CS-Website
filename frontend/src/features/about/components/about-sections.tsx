@@ -98,7 +98,7 @@ function SplitSection({
 }) {
   return (
     <section className="grid gap-lg lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-2xl">
-      <h2 className="type-h1 text-balance text-primary lg:sticky lg:top-xl lg:self-start">
+      <h2 className="type-h1 text-balance text-primary lg:sticky lg:top-24 lg:self-start">
         {title}
       </h2>
       <Reveal className="max-w-[65ch]">{children}</Reveal>

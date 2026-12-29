@@ -1,7 +1,7 @@
 import { pageMetadata } from '@/lib/seo/metadata';
 import { AchievementsStrip } from '@/components/sections/achievements-strip';
 import { AboutPreview } from '@/components/sections/about-preview';
-import { CategoryMarquee } from '@/components/sections/category-marquee';
+import { ChapterNumbers } from '@/components/sections/chapter-numbers';
 import { ClosingCta } from '@/components/sections/closing-cta';
 import { HomeHero } from '@/components/sections/home-hero';
 import { PartnersPreview } from '@/components/sections/partners-preview';
@@ -20,7 +20,6 @@ import { getPublicPartners } from '@/features/partners/public-partners';
 import { getHiddenSections } from '@/features/settings/home-sections';
 import { getPublicSettings } from '@/features/settings/public-site';
 import type { HomeSectionKey } from '@/features/settings/types';
-import { ImpactStats } from '@/features/statistics/components/impact-stats';
 import { getStatistics } from '@/features/statistics/public-statistics';
 import { JsonLd } from '@/lib/seo/json-ld';
 import { organizationJsonLd } from '@/lib/seo/schema';
@@ -33,7 +32,7 @@ export const metadata = pageMetadata({
 });
 
 /**
- * Home, in the order of design.md §13. A section is left out when it is switched off (ADM-07), when
+ * Home, in the order of ADR 0044. A section is left out when it is switched off (ADM-07), when
  * it has nothing to show (HOME-14) or when the API cannot be reached; the hero and the way to join
  * are always there.
  */
@@ -64,8 +63,9 @@ export default async function HomePage() {
     load(['PARTNERS'], () => getPublicPartners('collaborations')),
     load(['CATEGORIES'], getEventFilters),
     load(['EVENTS'], () => getEvents({ status: 'ONGOING' }, 3)),
-    load(['EVENTS'], () => getEvents({ status: 'UPCOMING' }, 3)),
-    load(['EVENTS'], () => getEvents({ status: 'COMPLETED' }, 3)),
+    // The numbers need to know how many events are still to come.
+    load(['EVENTS', 'STATISTICS'], () => getEvents({ status: 'UPCOMING' }, 3)),
+    load(['EVENTS'], () => getEvents({ status: 'COMPLETED' }, 2)),
     load(['TEAM'], () => getCommittee()),
     load(['ACHIEVEMENTS'], () => getAchievements({}, 4)),
     load(['POSTS'], () => getPosts({}, 3)),
@@ -79,27 +79,35 @@ export default async function HomePage() {
     <>
       <JsonLd data={organizationJsonLd(settings)} />
       <HomeHero chapterName={settings['chapter.name'] ?? CHAPTER_NAME} />
-      {filters && <CategoryMarquee categories={filters.categories} />}
-      {statistics && <ImpactStats items={statistics} />}
+      <RecentEvents
+        categories={filters?.categories}
+        groups={[
+          { status: 'ONGOING', events: ongoing?.items ?? [] },
+          {
+            status: 'UPCOMING',
+            events: isOn('EVENTS') ? (upcoming?.items ?? []) : [],
+          },
+          { status: 'COMPLETED', events: completed?.items ?? [] },
+        ]}
+      />
       <div className="flex flex-col gap-3xl py-3xl lg:gap-4xl lg:py-4xl">
-        {about && isOn('ABOUT') && <AboutPreview content={about} />}
+        <div className="flex flex-col gap-2xl empty:hidden lg:gap-3xl">
+          <AboutPreview content={isOn('ABOUT') ? about : null} />
+          <ChapterNumbers
+            statistics={statistics ?? []}
+            upcoming={upcoming?.total ?? 0}
+          />
+        </div>
         {about && isOn('PILLARS') && <Pillars activities={about.activities} />}
-        <RecentEvents
-          groups={[
-            { status: 'ONGOING', events: ongoing?.items ?? [] },
-            { status: 'UPCOMING', events: upcoming?.items ?? [] },
-            { status: 'COMPLETED', events: completed?.items ?? [] },
-          ]}
-        />
         {projects && <ProjectShowcase projects={projects.items} />}
         {achievements && <AchievementsStrip items={achievements.items} />}
         {posts && <RecentPosts posts={posts.items} />}
         {committee !== null && typeof committee === 'object' && (
           <TeamPreview committee={committee} />
         )}
-        {partners.length > 0 && <PartnersPreview groups={partners} />}
-        <ClosingCta />
       </div>
+      {partners.length > 0 && <PartnersPreview groups={partners} />}
+      <ClosingCta />
     </>
   );
 }

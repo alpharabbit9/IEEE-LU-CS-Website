@@ -93,7 +93,7 @@ export function ProfileMenu() {
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
-        className="inline-flex min-h-11 items-center gap-xs rounded-sm border border-border-strong px-sm py-sm type-body sm:px-md font-medium text-inverse transition-colors duration-fast hover:border-primary-500"
+        className="inline-flex min-h-11 items-center gap-xs rounded-md border border-current/30 px-sm py-sm type-body font-medium text-current transition-colors duration-fast hover:bg-current/10 sm:px-md"
       >
         {/* Logo, bell, profile and menu share one row of a phone. */}
         <UserRound aria-hidden strokeWidth={1.5} className="size-6 sm:hidden" />

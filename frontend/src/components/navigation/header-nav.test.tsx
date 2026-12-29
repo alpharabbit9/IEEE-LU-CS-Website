@@ -108,11 +108,11 @@ describe('DesktopNav', () => {
     expect(more).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('underlines More when the current page is inside it', () => {
+  it('marks More when the current page is inside it', () => {
     pathname.mockReturnValue('/history');
     render(<DesktopNav items={ITEMS} />);
     expect(screen.getByRole('button', { name: 'More' }).className).toContain(
-      'decoration-primary-500',
+      'font-semibold',
     );
   });
 

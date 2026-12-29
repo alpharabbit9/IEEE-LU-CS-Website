@@ -1,80 +1,55 @@
-import { Reveal } from '@/components/shared/reveal';
-import { activityIcon } from '@/features/about/components/activity-cards';
 import type { AboutActivity } from '@/features/about/types';
-import { ScrollLine } from './scroll-line';
 
 /** design.md §13.3: the nine "What We Do" items (ABT-03) in three groups (ADR 0018 §2). */
 const PILLARS = [
   {
-    title: 'Technical Growth',
-    role: 'Learn new skills and go deeper.',
+    title: 'Learn',
     keys: ['technical-workshops', 'seminars', 'research'],
   },
   {
-    title: 'Career & Projects',
-    role: 'Build, publish and prepare for work.',
+    title: 'Build and publish',
     keys: ['hackathons', 'publications', 'professional-development'],
   },
   {
-    title: 'Community',
-    role: 'Meet people and take part.',
+    title: 'Meet and compete',
     keys: ['community-activities', 'networking', 'competitions'],
   },
 ] as const;
 
-/** "Why join" (design.md §9 Pillar card). Names come from the About content, like the cards there. */
+/** What a member can do here. The words come from the About content, like the cards there. */
 export function Pillars({ activities }: { activities: AboutActivity[] }) {
   const byKey = new Map(activities.map((activity) => [activity.key, activity]));
 
   return (
-    <section className="page-container flex flex-col gap-xl">
-      <h2 className="max-w-[20ch] type-h1 text-balance text-primary">
-        Three good reasons to join
+    <section className="page-container flex flex-col gap-xl lg:gap-2xl">
+      <h2 className="type-display text-balance text-primary">
+        What you can do here
       </h2>
-      <div className="flex flex-col">
-        <ScrollLine />
-        <ol className="grid divide-border max-lg:divide-y lg:grid-cols-3 lg:divide-x">
-          {PILLARS.map(({ title, role, keys }, index) => (
-            <Reveal
-              as="li"
-              key={title}
-              index={index}
-              className="group flex flex-col gap-md py-xl lg:px-xl lg:first:pl-0 lg:last:pr-0"
-            >
-              <span
-                aria-hidden
-                className="type-display text-border-strong transition-colors duration-slow group-hover:text-primary"
-              >
-                {`0${index + 1}`}
-              </span>
-              <div className="flex flex-col gap-xs">
-                <h3 className="type-h3 text-primary">{title}</h3>
-                <p className="type-body text-secondary">{role}</p>
-              </div>
-              <ul className="mt-sm flex flex-col gap-sm">
-                {keys.flatMap((key) => {
-                  const activity = byKey.get(key);
-                  if (!activity) return [];
-                  const Icon = activityIcon(key);
-                  return (
-                    <li
-                      key={key}
-                      className="flex items-center gap-sm type-body text-primary"
-                    >
-                      <span
-                        aria-hidden
-                        className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-50 text-on-primary transition-colors duration-base group-hover:bg-primary-500"
-                      >
-                        <Icon strokeWidth={1.5} className="size-5" />
-                      </span>
-                      {activity.title}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Reveal>
-          ))}
-        </ol>
+      <div className="flex flex-col gap-xl lg:gap-2xl">
+        {PILLARS.map(({ title, keys }) => (
+          <div
+            key={title}
+            className="grid gap-md border-t border-border pt-lg lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-3xl"
+          >
+            <h3 className="type-h2 text-primary">{title}</h3>
+            <dl className="grid gap-x-xl gap-y-md sm:grid-cols-3">
+              {keys.flatMap((key) => {
+                const activity = byKey.get(key);
+                if (!activity) return [];
+                return (
+                  <div key={key} className="flex flex-col sm:gap-xs">
+                    <dt className="type-h3 text-primary">{activity.title}</dt>
+                    {activity.description && (
+                      <dd className="max-w-[36ch] type-body-lg text-pretty text-secondary">
+                        {activity.description}
+                      </dd>
+                    )}
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        ))}
       </div>
     </section>
   );

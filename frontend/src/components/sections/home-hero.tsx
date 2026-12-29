@@ -1,63 +1,52 @@
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
-import { buttonClassName, GHOST_ON_INVERSE } from '@/components/ui/button';
-import { HeroBackdrop } from './hero-backdrop';
+import { Fragment } from 'react';
+import { PathField } from '@/components/path-field/path-field';
+import { buttonClassName } from '@/components/ui/button';
 
-const order = (index: number) => ({ '--enter-index': index }) as CSSProperties;
+const HEADLINE = 'Build software with other students at Leading University';
 
-/** HOME-01, HOME-02. The drawing stands alone until the chapter supplies a photograph (NC-04). */
+/**
+ * HOME-01: what the chapter does, and one way in, always orange. The line from the logo leads to it.
+ */
 export function HomeHero({ chapterName }: { chapterName: string }) {
   return (
-    <section className="inverse-surface relative isolate flex min-h-[min(80svh,48rem)] flex-col justify-center overflow-hidden">
-      <HeroBackdrop />
-      <div className="page-container flex flex-col items-start gap-lg py-4xl">
-        <p className="animate-enter max-w-[44ch] border-l-4 border-primary-500 pl-md type-body font-medium text-balance">
-          {chapterName}
-        </p>
-        <h1
-          className="animate-enter max-w-[16ch] type-display text-balance"
-          style={order(1)}
+    <PathField
+      action={
+        <Link
+          href="/join"
+          data-path-end
+          data-path-around
+          className={buttonClassName(
+            'primary',
+            'min-h-14 px-md type-h4 focus-visible:outline-offset-4 sm:px-lg lg:min-h-16 lg:px-2xl lg:type-h3',
+          )}
         >
-          Building the Next Generation of Computing Leaders
+          Apply to join
+        </Link>
+      }
+    >
+      <div className="flex flex-col items-start gap-lg">
+        <h1
+          data-path-around="text"
+          className="fade-under-bar pointer-events-auto cursor-default type-hero text-balance"
+        >
+          {HEADLINE.split(' ').map((word, index) => (
+            <Fragment key={word}>
+              {index > 0 && ' '}
+              <span className="transition-colors duration-fast hover:text-primary-500">
+                {word}
+              </span>
+            </Fragment>
+          ))}
         </h1>
         <p
-          className="animate-enter max-w-[52ch] type-body-lg text-pretty"
-          style={order(2)}
+          data-path-around="text"
+          className="fade-under-bar max-w-[48ch] type-body-lg text-pretty"
         >
-          Workshops, hackathons, research and people to share them with, at
-          Leading University.
+          The {chapterName} runs workshops, hackathons, contests and research
+          groups.
         </p>
-        <div
-          className="animate-enter mt-sm flex flex-wrap gap-md"
-          style={order(3)}
-        >
-          <Link
-            href="/about"
-            className={buttonClassName('primary', 'group px-lg')}
-          >
-            Explore Chapter
-            <ArrowRight
-              aria-hidden
-              strokeWidth={1.5}
-              className="size-5 transition-[translate] duration-base ease-out motion-safe:group-hover:translate-x-1"
-            />
-          </Link>
-          <Link
-            href="/join"
-            className={buttonClassName(
-              'ghost',
-              `${GHOST_ON_INVERSE} border-current px-lg hover:border-primary-500`,
-            )}
-          >
-            Join Us
-          </Link>
-        </div>
       </div>
-      <div
-        aria-hidden
-        className="animate-grow-line absolute inset-x-0 bottom-0 h-1 bg-primary-500"
-      />
-    </section>
+    </PathField>
   );
 }

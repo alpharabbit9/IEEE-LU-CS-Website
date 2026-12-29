@@ -35,11 +35,6 @@
   }
 }
 
-@keyframes marquee {
-  to {
-    translate: -50% 0;
-  }
-}
 @keyframes live-ring {
   to {
     opacity: 0;
@@ -58,12 +53,6 @@
   animation: photo-in var(--duration-base) ease-out both;
 }
 
-/* A strip that holds its content twice, so half its width is one full turn. */
-@utility animate-marquee {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: marquee 50s linear infinite;
-  }
-}
 /* The dot of something happening right now. Three pulses, then it rests. */
 @utility animate-live {
   @media (prefers-reduced-motion: no-preference) {
@@ -153,6 +142,94 @@
       animation: fill-line linear both;
       animation-timeline: view();
       animation-range: entry 50% exit 0%;
+    }
+  }
+}
+
+/*
+ * Home: the Events card lies tilted at the lower edge of the hero, straightens as it is scrolled to
+ * and lies back again on the way up. The hero's text fades as it goes under the bar. Tied to the
+ * scroll, so without support, or with reduced motion, the card is simply flat and the text stays.
+ */
+@keyframes tilt-in {
+  from {
+    transform: rotateX(24deg) scale(0.86);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tilt-in {
+      view-timeline: --tilt-in block;
+      perspective: 1400px;
+      perspective-origin: 50% 0;
+    }
+    .tilt-in > * {
+      transform-origin: 50% 0;
+      animation: tilt-in linear both;
+      animation-timeline: --tilt-in;
+      animation-range: cover 5rem cover 65svh;
+    }
+    .fade-under-bar {
+      animation: fade-out linear both;
+      animation-timeline: view();
+      animation-range: exit -7rem exit 40%;
+    }
+  }
+}
+
+/*
+ * Home, "Who we are": its words switch on one after another while they are scrolled to, orange for a
+ * moment, and then the wire runs on to the robot. Without support, or with reduced motion, everything
+ * is simply on. A word still off keeps 4.5:1 against its card.
+ */
+.power-word {
+  transition: color var(--duration-fast) ease-out;
+}
+.power-word:hover {
+  /* Over the animation, which would win otherwise. */
+  color: var(--primary-600) !important;
+}
+@keyframes word-on {
+  from {
+    color: color-mix(in srgb, var(--text-primary) 70%, var(--surface-raised));
+  }
+  60% {
+    color: var(--primary-600);
+  }
+}
+@keyframes wire-on {
+  from {
+    clip-path: inset(-1rem 100% -1rem 0);
+  }
+  to {
+    clip-path: inset(-1rem -1rem -1rem 0);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .power-on {
+      view-timeline: --power-on block;
+    }
+    .power-word {
+      animation: word-on linear both;
+      animation-timeline: --power-on;
+      animation-range: cover calc(12% + var(--at) * 22%) cover
+        calc(20% + var(--at) * 22%);
+    }
+    .power-line {
+      animation: wire-on linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 45%;
+    }
+    .power-wire {
+      animation: wire-on linear both;
+      animation-timeline: --power-on;
+      animation-range: cover 41% cover 54%;
     }
   }
 }
