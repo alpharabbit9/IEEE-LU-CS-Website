@@ -34,7 +34,7 @@ export function SiteFooter({ chapterName, settings, items }: SiteFooterProps) {
   return (
     <footer className="border-t border-border">
       {(hasLinks || hasContact) && (
-        <div className="page-container grid grid-cols-2 gap-x-md gap-y-lg py-2xl lg:grid-cols-4 lg:gap-xl">
+        <div className="page-container quiet grid grid-cols-2 gap-x-md gap-y-lg py-2xl lg:grid-cols-4 lg:gap-xl [--quiet-x:0px]">
           {hasLinks && (
             <nav
               aria-label="Footer"

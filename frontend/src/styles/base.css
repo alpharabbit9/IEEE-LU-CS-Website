@@ -32,6 +32,30 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Circuit lines over the whole page, on the squares of the hero's grid and behind everything.
+     `circuit` draws them again on a section with a colour of its own. */
+  body,
+  .circuit {
+    position: relative;
+    isolation: isolate;
+  }
+  body::before,
+  .circuit::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--page-pattern);
+    mask: url('/assets/patterns/circuit.svg') 50% 0 / 36rem;
+    pointer-events: none;
+  }
+  @media print {
+    body::before,
+    .circuit::before {
+      display: none;
+    }
+  }
+
   /* Headings break into even lines, and text does not leave a single word behind. */
   h1,
   h2,

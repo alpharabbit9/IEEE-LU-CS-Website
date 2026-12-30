@@ -31,13 +31,13 @@ export function PartnersPreview({ groups }: { groups: PublicPartners[] }) {
       })),
     );
   const title = (
-    <h2 className="type-display text-balance text-primary">
+    <h2 className="quiet w-fit type-display text-balance text-primary">
       Sponsors and collaborations
     </h2>
   );
 
   return (
-    <section className="border-t border-border bg-surface-card py-3xl lg:py-4xl">
+    <section className="circuit border-t [--quiet:var(--surface-card)] border-border bg-surface-card py-3xl lg:py-4xl">
       {items.length === 0 ? (
         <div className="page-container flex flex-col gap-xl">
           {title}

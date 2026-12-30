@@ -27,8 +27,8 @@ const ADVISORS = [
 export function Advisors() {
   return (
     <section className="page-container flex flex-col items-center gap-xl overflow-x-clip">
-      <h2 className="type-display text-primary">Our advisors</h2>
-      <ul className="grid w-full max-w-88 gap-2xl sm:max-w-192 sm:grid-cols-2 sm:gap-xl xl:max-w-324">
+      <h2 className="quiet type-display text-primary">Our advisors</h2>
+      <ul className="quiet grid w-full max-w-88 gap-2xl sm:max-w-192 sm:grid-cols-2 sm:gap-xl xl:max-w-324">
         {ADVISORS.map(({ role, name, message, photo, by }, index) => (
           <li
             key={role}

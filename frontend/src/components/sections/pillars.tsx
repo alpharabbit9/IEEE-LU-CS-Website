@@ -56,10 +56,10 @@ export function Pillars({ activities }: { activities: AboutActivity[] }) {
 
   return (
     <section className="page-container flex flex-col gap-xl">
-      <h2 className="type-display text-balance text-primary">
+      <h2 className="quiet w-fit type-display text-balance text-primary">
         What you can do here
       </h2>
-      <div className="grid gap-md md:grid-cols-3 lg:gap-lg">
+      <div className="quiet grid gap-md md:grid-cols-3 lg:gap-lg">
         {cards.map(({ title, lines, nodes, items }, index) => (
           <Reveal key={title} index={index}>
             <FlipCard

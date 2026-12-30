@@ -45,7 +45,7 @@ export function ChapterNumbers({
       aria-label="The chapter in numbers"
       className="power-on page-container"
     >
-      <dl className="flex justify-center gap-(--gap) [--gap:var(--space-sm)] sm:[--gap:var(--space-xl)] lg:[--gap:14vw]">
+      <dl className="quiet flex justify-center gap-(--gap) [--gap:var(--space-sm)] sm:[--gap:var(--space-xl)] lg:[--gap:14vw]">
         {cards.map(({ icon: Icon, label, value, suffix }, index) => (
           <Reveal
             key={label}

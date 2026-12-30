@@ -47,42 +47,44 @@ export function LogoStrip({
           </button>
         </div>
       </div>
-      <div
-        className="strip-window overflow-hidden py-sm motion-safe:mask-x-from-92% motion-safe:mask-x-to-100%"
-        // A tile with focus is shown in full; afterwards the strip is back in its place.
-        onFocus={(event) =>
-          event.target.scrollIntoView({ block: 'nearest', inline: 'center' })
-        }
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            event.currentTarget.scrollTo({ left: 0 });
-        }}
-      >
+      <div className="quiet [--quiet-x:0px]">
         <div
-          data-stopped={isStopped || undefined}
-          className="strip flex w-max motion-reduce:w-full"
-          style={{ animationDuration: `${sets * items.length * 5}s` }}
+          className="strip-window overflow-hidden py-sm motion-safe:mask-x-from-92% motion-safe:mask-x-to-100%"
+          // A tile with focus is shown in full; afterwards the strip is back in its place.
+          onFocus={(event) =>
+            event.target.scrollIntoView({ block: 'nearest', inline: 'center' })
+          }
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              event.currentTarget.scrollTo({ left: 0 });
+          }}
         >
-          {all.map((index) => {
-            const isCopy = index !== sets;
-            return (
-              <ul
-                key={index}
-                aria-hidden={isCopy || undefined}
-                inert={isCopy || undefined}
-                className={cn(
-                  'flex shrink-0 gap-md pr-md motion-reduce:page-container motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center',
-                  isCopy && 'motion-reduce:hidden',
-                )}
-              >
-                {items.map(({ key, tile }) => (
-                  <li key={key} className="w-56 shrink-0 lg:w-64">
-                    {tile}
-                  </li>
-                ))}
-              </ul>
-            );
-          })}
+          <div
+            data-stopped={isStopped || undefined}
+            className="strip flex w-max motion-reduce:w-full"
+            style={{ animationDuration: `${sets * items.length * 5}s` }}
+          >
+            {all.map((index) => {
+              const isCopy = index !== sets;
+              return (
+                <ul
+                  key={index}
+                  aria-hidden={isCopy || undefined}
+                  inert={isCopy || undefined}
+                  className={cn(
+                    'flex shrink-0 gap-md pr-md motion-reduce:page-container motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center',
+                    isCopy && 'motion-reduce:hidden',
+                  )}
+                >
+                  {items.map(({ key, tile }) => (
+                    <li key={key} className="w-56 shrink-0 lg:w-64">
+                      {tile}
+                    </li>
+                  ))}
+                </ul>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

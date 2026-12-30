@@ -32,6 +32,8 @@
 
   /* §2.3 Surfaces and text */
   --bg-page: #f7eae2;
+  /* The circuit lines on the page (base.css). */
+  --page-pattern: rgba(214, 87, 43, 0.16);
   /* A card with a hairline edge, a step off the page; the robot's room has the same colour. */
   --surface-raised: #fcf6f2;
   /* Lit by the robot's lamp, this comes out as `surface-raised`. */
@@ -133,6 +135,7 @@
 
   /* §2.3 Surfaces and text */
   --bg-page: #453027;
+  --page-pattern: rgba(255, 109, 41, 0.26);
   --surface-raised: #503b2f;
   --robot-floor: #64564d;
   --surface-card: #5a4436;
@@ -160,6 +163,7 @@
 
     /* §2.3 Surfaces and text */
     --bg-page: #453027;
+    --page-pattern: rgba(255, 109, 41, 0.26);
     --surface-raised: #503b2f;
     --robot-floor: #64564d;
     --surface-card: #5a4436;

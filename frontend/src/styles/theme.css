@@ -199,7 +199,7 @@
     var(--surface-inverse),
     var(--primary-700) 35%,
     var(--primary-500) 58%,
-    var(--bg-page)
+    transparent
   );
 }
 
@@ -246,6 +246,27 @@
     transparent
   );
   transition: opacity var(--duration-base) ease-out;
+}
+
+/* Turns the page pattern down behind a title or a row of cards, with a soft edge. */
+@utility quiet {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -1.5rem var(--quiet-x, max(-2.5rem, calc(var(--page-gutter) * -1)));
+    border-radius: 3rem;
+    background-color: var(--quiet, var(--bg-page));
+    opacity: 0.8;
+    filter: blur(1.25rem);
+    pointer-events: none;
+  }
+  @media print {
+    &::before {
+      display: none;
+    }
+  }
 }
 
 /* The foot of a photo on an `ember` card: it sinks into the card's colour, dark enough for text. */

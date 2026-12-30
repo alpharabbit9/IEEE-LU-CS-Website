@@ -13,7 +13,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-xl gap-y-md">
-      <div className="flex flex-col gap-sm">
+      <div className="quiet flex flex-col gap-sm">
         <h2 className="type-display text-balance text-primary">{title}</h2>
         {lead && <p className="type-body-lg text-secondary">{lead}</p>}
       </div>

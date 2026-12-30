@@ -31,13 +31,13 @@ export function TeamPreview({ team }: { team: TeamCards }) {
   if (members.length === 0) return null;
   return (
     <section className="page-container flex flex-col items-center gap-xl">
-      <div className="flex flex-col gap-xs text-center">
+      <div className="quiet flex flex-col gap-xs text-center">
         <h2 className="type-display text-primary">Our team</h2>
         <p className="type-body-lg text-secondary">
           The committee of {session}
         </p>
       </div>
-      <ul className="grid w-full max-w-324 grid-cols-2 gap-md lg:grid-cols-4 lg:gap-xl">
+      <ul className="quiet grid w-full max-w-324 grid-cols-2 gap-md lg:grid-cols-4 lg:gap-xl">
         {members.map((member, index) => (
           <Reveal as="li" key={`${member.name}-${member.title}`} index={index}>
             <Person member={member} />

@@ -39,7 +39,7 @@ export function AboutPreview({ content }: { content: AboutContent | null }) {
   ].filter(({ html }) => html);
 
   return (
-    <section className="page-container grid gap-md lg:grid-cols-2 lg:gap-x-2xl">
+    <section className="page-container quiet grid gap-md [--quiet-x:0px] lg:grid-cols-2 lg:gap-x-2xl">
       <div className="relative z-10 flex flex-col gap-md">
         <div className={cn(PANEL, 'power-on flex flex-1 flex-col gap-lg')}>
           <h2 className="type-display text-primary">Who we are</h2>

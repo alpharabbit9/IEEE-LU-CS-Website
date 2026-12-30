@@ -3,8 +3,8 @@ import { Application } from '@splinetool/runtime';
 const ASSETS = '/assets/robot';
 /** Nearer than the scene's own camera, which was set for a whole screen. */
 const CLOSE_UP = { y: -105, z: 640 };
-/** How near the pointer may pull the robot to the edge of its box, as a share of the box. */
-const EDGE = 0.14;
+/** How near the pointer may pull the robot to the edges of its box, as a share of the box. */
+const EDGE = { x: 0.22, y: 0.14 };
 
 /**
  * The pointer anywhere on the page, handed to the canvas as if it were inside it. The player's own
@@ -12,8 +12,8 @@ const EDGE = 0.14;
  */
 function followPage(box: HTMLElement, canvas: HTMLCanvasElement) {
   const listeners = new AbortController();
-  const within = (value: number, start: number, size: number) =>
-    Math.min(Math.max(value, start + size * EDGE), start + size * (1 - EDGE));
+  const within = (value: number, start: number, size: number, edge: number) =>
+    Math.min(Math.max(value, start + size * edge), start + size * (1 - edge));
   window.addEventListener(
     'pointermove',
     (event) => {
@@ -25,19 +25,42 @@ function followPage(box: HTMLElement, canvas: HTMLCanvasElement) {
           pointerId: event.pointerId,
           pointerType: event.pointerType,
           isPrimary: event.isPrimary,
-          clientX: within(event.clientX, left, width),
-          clientY: within(event.clientY, top, height),
+          clientX: within(event.clientX, left, width, EDGE.x),
+          clientY: within(event.clientY, top, height, EDGE.y),
         }),
       );
     },
     { capture: true, passive: true, signal: listeners.signal },
   );
-  box.addEventListener(
+  // The real pointer is kept from the canvas. Above all it must not learn that the pointer left: from
+  // then on the player ignores everything until the pointer is back inside.
+  for (const type of [
     'pointermove',
-    (event) => event.isTrusted && event.stopPropagation(),
-    { capture: true, signal: listeners.signal },
-  );
+    'pointerout',
+    'pointerleave',
+    'mouseout',
+    'mouseleave',
+  ])
+    box.addEventListener(
+      type,
+      (event) => event.isTrusted && event.stopPropagation(),
+      { capture: true, signal: listeners.signal },
+    );
   return () => listeners.abort();
+}
+
+/**
+ * Tells when the card changes its colour, for whatever reason: the theme button, the system's theme
+ * or new styles while developing. The colour goes over in one step that the browser reports.
+ */
+function onNewColour(box: HTMLElement, callback: () => void) {
+  box.style.backgroundColor = 'var(--surface-raised)';
+  box.style.transition = 'background-color 1ms';
+  const listener = (event: TransitionEvent) => {
+    if (event.target === box) callback();
+  };
+  box.addEventListener('transitionend', listener);
+  return () => box.removeEventListener('transitionend', listener);
 }
 
 /** The room takes the colour of its card, so the robot stands on the card and not in a grey box. */
@@ -90,8 +113,7 @@ export async function startRobot(canvas: HTMLCanvasElement) {
   const unfollow = followPage(box, canvas);
   const resize = new ResizeObserver(fit);
   resize.observe(box);
-  const theme = new MutationObserver(() => paint(app));
-  theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  const unwatch = onNewColour(box, () => paint(app));
   const sight = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) app.play();
     else app.stop();
@@ -101,7 +123,7 @@ export async function startRobot(canvas: HTMLCanvasElement) {
   return () => {
     unfollow();
     resize.disconnect();
-    theme.disconnect();
+    unwatch();
     sight.disconnect();
     app.dispose();
   };

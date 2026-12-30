@@ -52,7 +52,7 @@ Source palette (supplied directly): orange `#FF6D29` · dark brown `#453027` · 
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg-page` | `#F7EAE2` (tender rose gold) | `#453027` (cocoa brown) | Page background |
+| `bg-page` | `#F7EAE2` (tender rose gold) | `#453027` (cocoa brown) | Page background, with the circuit lines of `--page-pattern` |
 | `surface-card` | `#FFFFFF` | `#5A4436` | Cards, panels, modals |
 | `surface-inverse` | `#161316` | `#161316` | Near-black fill: the header bar behind the logo (whose lettering is white), ink chips. Text on it uses `text-inverse`. |
 | `border` | `#E3D2C6` | `#6B5342` | Dividers, card borders (decorative) |
