@@ -319,3 +319,76 @@
     transition: none;
   }
 }
+
+/*
+ * The entrance of the Home hero, on a load or a refresh (components/path-field/entrance.ts): a room
+ * of grid lines that lands on the hero's own grid, the headline drawn as outlines word by word and
+ * then filled from left to right, and the rest. The script skips --hold, which only waits for it;
+ * without the script the words still come. `data-enter` is gone afterwards, and all of this with it.
+ */
+.enter-outline {
+  display: none;
+}
+@keyframes hero-draw {
+  from {
+    clip-path: inset(-20% 105% -20% -5%);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+  }
+}
+@keyframes hero-fill {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0% 0;
+  }
+}
+@keyframes hero-show {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter] {
+    --hold: 1500ms;
+
+    .enter-headline > h1,
+    .enter-outline {
+      mask-size: 200% 100%;
+      mask-repeat: no-repeat;
+      animation: hero-fill 750ms cubic-bezier(0.45, 0, 0.35, 1) both;
+      animation-delay: calc(var(--hold) + 3050ms);
+    }
+    .enter-headline > h1 {
+      /* Room for what hangs out of the lines, or the mask would cut it. */
+      margin: -0.75rem;
+      padding: 0.75rem;
+      mask-image: linear-gradient(90deg, black 50%, transparent 50%);
+    }
+    .enter-outline {
+      display: block;
+      position: absolute;
+      inset: -0.75rem;
+      padding: 0.75rem;
+      color: var(--surface-inverse);
+      paint-order: stroke fill;
+      -webkit-text-stroke: 2px var(--primary-500);
+      mask-image: linear-gradient(90deg, transparent 50%, black 50%);
+    }
+    .enter-outline > span {
+      display: inline-block;
+      animation: hero-draw calc(var(--letters) * 26ms) linear both;
+      animation-delay: calc(var(--hold) + 1750ms + var(--before) * 26ms);
+    }
+    .enter-last {
+      animation: hero-show var(--duration-slow) ease-out both;
+      animation-delay: calc(var(--hold) + 3650ms);
+    }
+    /* The piece of the line at the logo comes with the grid it belongs to. */
+    [data-path-stub] {
+      animation-delay: calc(var(--hold) + 1700ms);
+    }
+  }
+}

@@ -583,6 +583,8 @@ export function createPathField(
     observer.observe(element);
 
   return {
+    /** The size of a square and how far the first column is shifted; 0 before the first measure. */
+    grid: () => ({ cell, left }),
     setMethod(next: Method) {
       method = next;
       // Both methods show their way to the button, not to where the pointer last was.

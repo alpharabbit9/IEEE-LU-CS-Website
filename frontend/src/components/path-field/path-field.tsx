@@ -8,9 +8,11 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { cn } from '@/lib/utils';
 import { createPathField, type Readout } from './engine';
+import { playEntrance } from './entrance';
 import type { Method } from './search';
 
 const METHODS: {
@@ -34,10 +36,13 @@ const METHODS: {
   },
 ];
 
+const never = () => () => {};
+
 /**
  * The hero as a working path search. `children` is the text and `action` the main button; both stand
  * on the grid. The line runs from the logo in the header to the pointer, and on the button it closes
  * the circuit (`data-connected` on the section). Without script only the text and button are there.
+ * When the page is loaded, not when a link leads back to it, the hero makes an entrance (`data-enter`).
  */
 export function PathField({
   children,
@@ -48,6 +53,7 @@ export function PathField({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const roomRef = useRef<HTMLCanvasElement>(null);
   const fieldRef = useRef<ReturnType<typeof createPathField>>(null);
   const [method, setMethod] = useState<Method>('astar');
   const [readout, setReadout] = useState<Readout | null>(null);
@@ -55,6 +61,13 @@ export function PathField({
   /** What the control under the pointer or with focus does. */
   const [about, setAbout] = useState<string | null>(null);
   const helpId = useId();
+  /** True only while the page from the server is taken over, so on a load or a refresh. */
+  const isLoad = useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  );
+  const [isEntering, setIsEntering] = useState(isLoad);
 
   useEffect(() => {
     if (!sectionRef.current || typeof ResizeObserver === 'undefined') return;
@@ -68,6 +81,16 @@ export function PathField({
     return field.destroy;
   }, []);
 
+  useEffect(() => {
+    if (!isEntering || !fieldRef.current) return;
+    return playEntrance(
+      roomRef.current!,
+      sectionRef.current!,
+      fieldRef.current.grid,
+      () => setIsEntering(false),
+    );
+  }, [isEntering]);
+
   const explain = (text: string) => ({
     onPointerEnter: () => setAbout(text),
     onPointerLeave: () => setAbout(null),
@@ -79,12 +102,13 @@ export function PathField({
     <section
       ref={sectionRef}
       data-connected={isConnected || undefined}
+      data-enter={isEntering || undefined}
       className="group/field inverse-surface relative isolate flex flex-col lg:min-h-[min(calc(100svh-12.5rem),64rem)]"
     >
       <span
         aria-hidden
         data-path-stub
-        className="pointer-events-none absolute bottom-full bg-primary-500"
+        className="enter-last pointer-events-none absolute bottom-full bg-primary-500"
       />
       <canvas
         ref={canvasRef}
@@ -94,11 +118,18 @@ export function PathField({
         aria-describedby={helpId}
         className="absolute inset-0 -z-10 size-full cursor-crosshair touch-pan-y focus-visible:-outline-offset-4"
       />
+      {isEntering && (
+        <canvas
+          ref={roomRef}
+          aria-hidden
+          className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 w-full"
+        />
+      )}
       <div className="pointer-events-none page-container grid flex-1 gap-lg pt-2xl lg:grid-cols-2 lg:items-center lg:gap-3xl lg:py-xl">
         {children}
         <div data-path-stage className="h-72 sm:h-96 lg:h-full lg:min-h-110" />
       </div>
-      <div className="pointer-events-none page-container flex flex-wrap items-center justify-between gap-x-sm gap-y-xl pb-xl lg:flex-nowrap lg:justify-start lg:gap-x-lg">
+      <div className="enter-last pointer-events-none page-container flex flex-wrap items-center justify-between gap-x-sm gap-y-xl pb-xl lg:flex-nowrap lg:justify-start lg:gap-x-lg">
         <div
           data-path-around
           data-path-controls

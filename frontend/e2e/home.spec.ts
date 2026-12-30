@@ -25,6 +25,34 @@ for (const width of [375, 768, 1280]) {
   });
 }
 
+test('the hero makes its entrance on a load, and any key ends it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const entering = page.locator('[data-enter]');
+  const button = page
+    .getByRole('main')
+    .getByRole('link', { name: 'Apply to join' })
+    .first();
+  await expect(entering).toHaveCount(0, { timeout: 8000 });
+  await expect(button).toHaveCSS('opacity', '1');
+
+  await page.reload();
+  await expect(entering.locator('canvas')).toHaveCount(2);
+  await expect(async () => {
+    await page.keyboard.press('Shift');
+    await expect(entering).toHaveCount(0, { timeout: 200 });
+  }).toPass({ timeout: 2000 });
+
+  // A link back to Home shows the hero at once.
+  await page.getByRole('link', { name: 'About', exact: true }).first().click();
+  await expect(page).toHaveURL('/about');
+  await page.getByRole('link', { name: /home/ }).first().click();
+  await expect(page).toHaveURL('/');
+  await expect(button).toBeVisible();
+  await expect(entering).toHaveCount(0);
+});
+
 test('the hero leads to Join', async ({ page }) => {
   await page.goto('/');
   await page

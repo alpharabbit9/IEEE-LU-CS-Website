@@ -24,7 +24,7 @@ export function SiteHeader({ signedIn, chapterName, items }: SiteHeaderProps) {
   return (
     <header className="inverse-surface">
       <div className="page-container flex h-20 items-center lg:h-24">
-        <Link href="/" className="shrink-0 rounded-sm">
+        <Link href="/" className="relative z-10 shrink-0 rounded-sm">
           <Image
             // The path of the Home hero starts here (components/path-field).
             data-path-source
