@@ -1,11 +1,18 @@
 import { Handshake } from 'lucide-react';
+import Link from 'next/link';
 import { EmptyList } from '@/components/shared/empty-list';
+import { buttonClassName } from '@/components/ui/button';
 import { PartnerLogo } from '@/features/partners/components/partner-logo';
 import { TYPE_LABELS } from '@/features/partners/partner-text';
 import type { PublicPartner, PublicPartners } from '@/features/partners/types';
-import { SectionHeading } from './section-heading';
+import { cn } from '@/lib/utils';
+import { LogoStrip } from './logo-strip';
 
 const MAX_PER_TYPE = 6;
+const LINKS = [
+  { href: '/sponsors', label: 'All sponsors' },
+  { href: '/collaborations', label: 'All collaborations' },
+];
 
 /** The partners marked as featured; while none of a type is, simply its first ones. */
 export function pickFeatured(partners: PublicPartner[]): PublicPartner[] {
@@ -13,44 +20,54 @@ export function pickFeatured(partners: PublicPartner[]): PublicPartner[] {
   return (featured.length > 0 ? featured : partners).slice(0, MAX_PER_TYPE);
 }
 
-/** HOME-10: all logos in one even grid, type by type (design.md §13.8), with a short message while there are none. */
+/** HOME-10: the logos pass by in one strip (design.md §13.8), with a short message while there are none. */
 export function PartnersPreview({ groups }: { groups: PublicPartners[] }) {
-  const rows = groups.flatMap(({ current }) => current);
+  const items = groups
+    .flatMap(({ current }) => current)
+    .flatMap(({ type, partners }) =>
+      pickFeatured(partners).map((partner) => ({
+        key: partner.slug,
+        tile: <PartnerTile partner={partner} type={TYPE_LABELS[type]} />,
+      })),
+    );
+  const title = (
+    <h2 className="type-display text-balance text-primary">
+      Sponsors and collaborations
+    </h2>
+  );
 
   return (
-    <section className="border-t border-border bg-surface-card">
-      <div className="page-container flex flex-col gap-xl py-3xl lg:py-4xl">
-        <SectionHeading
-          title="Sponsors and collaborations"
-          links={
-            rows.length > 0
-              ? [
-                  { href: '/sponsors', label: 'All sponsors' },
-                  { href: '/collaborations', label: 'All collaborations' },
-                ]
-              : []
-          }
-        />
-        {rows.length === 0 ? (
+    <section className="border-t border-border bg-surface-card py-3xl lg:py-4xl">
+      {items.length === 0 ? (
+        <div className="page-container flex flex-col gap-xl">
+          {title}
           <EmptyList icon={Handshake}>
             No sponsors or partners to show yet.
           </EmptyList>
-        ) : (
-          <ul className="-mx-sm grid grid-cols-2 gap-y-md sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
-            {rows.flatMap(({ type, partners }) =>
-              pickFeatured(partners).map((partner) => (
-                <li key={partner.slug}>
-                  <PartnerTile partner={partner} type={TYPE_LABELS[type]} />
-                </li>
-              )),
-            )}
-          </ul>
-        )}
-      </div>
+        </div>
+      ) : (
+        <LogoStrip
+          title={title}
+          links={LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className={buttonClassName(
+                'secondary',
+                'min-h-12 px-sm sm:px-lg',
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+          items={items}
+        />
+      )}
     </section>
   );
 }
 
+/** A light card in both themes: most logos are drawn for white paper. */
 function PartnerTile({
   partner,
   type,
@@ -59,12 +76,14 @@ function PartnerTile({
   type: string;
 }) {
   const { name, logoUrl, website } = partner;
+  const className =
+    'flex h-full flex-col gap-md rounded-lg border border-border bg-surface-card p-md text-primary shadow-sm';
   const logo = (
     <>
       <PartnerLogo
         name={name}
         logoUrl={logoUrl}
-        sizes="(min-width: 64rem) 240px, 45vw"
+        sizes="224px"
         className="h-16 w-full"
       />
       {!logoUrl && <span className="sr-only">{name}</span>}
@@ -73,15 +92,21 @@ function PartnerTile({
   );
   return website ? (
     <a
+      data-theme="light"
       href={website}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex flex-col gap-sm rounded-sm p-sm transition-colors duration-fast hover:bg-page"
+      className={cn(
+        className,
+        'transition-[translate,box-shadow] duration-base ease-out hover:shadow-md motion-safe:hover:-translate-y-1',
+      )}
     >
       {logo}
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   ) : (
-    <div className="flex flex-col gap-sm p-sm">{logo}</div>
+    <div data-theme="light" className={className}>
+      {logo}
+    </div>
   );
 }

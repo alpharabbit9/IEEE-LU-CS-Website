@@ -172,7 +172,7 @@
       transform-origin: 50% 0;
       animation: tilt-in linear both;
       animation-timeline: --tilt-in;
-      animation-range: cover 5rem cover 65svh;
+      animation-range: cover 5rem cover 75svh;
     }
     .fade-under-bar {
       animation: fade-out linear both;
@@ -390,5 +390,24 @@
     [data-path-stub] {
       animation-delay: calc(var(--hold) + 1700ms);
     }
+  }
+}
+
+/*
+ * Home, the logos of sponsors and partners (components/sections/logo-strip.tsx): two equal halves
+ * move from left to right by one half, so the end of a round looks like its start.
+ */
+@keyframes strip {
+  from {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip {
+    animation: strip 60s linear infinite;
+  }
+  .strip-window:is(:hover, :focus-within) .strip,
+  .strip[data-stopped] {
+    animation-play-state: paused;
   }
 }

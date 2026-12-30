@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { getAboutContent } from '@/features/about/public-about';
 import type { AboutContent } from '@/features/about/types';
 import { getEventFilters, getEvents } from '@/features/events/public-events';
@@ -139,6 +140,7 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: /On now, 1 Mar, Room 1/ }),
     ).toHaveAttribute('href', '/events/go');
+    await userEvent.click(screen.getByRole('button', { name: 'All events' }));
     expect(screen.getByRole('link', { name: 'Workshop' })).toHaveAttribute(
       'href',
       '/events?category=workshop',

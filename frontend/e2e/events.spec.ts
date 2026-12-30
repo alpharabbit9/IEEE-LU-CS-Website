@@ -45,16 +45,26 @@ for (const width of [375, 1280]) {
   });
 }
 
-test('the category strip leads to a filtered list and can be stopped', async ({
+test('the list on the Events card of Home leads to one kind of event', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const strip = page.getByRole('navigation', { name: 'Event categories' });
-  await strip.getByRole('button', { name: /Stop/ }).click();
-  await expect(strip.getByRole('button', { name: /Move/ })).toBeVisible();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await strip.getByRole('link', { name: 'Workshop' }).click();
+  const list = page.getByRole('navigation', { name: 'Event categories' });
+  const trigger = list.getByRole('button', { name: 'All events' });
+  await expect(list.getByRole('link')).toHaveCount(0);
+  await trigger.focus();
+  // Again until the script listens.
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('link', { name: 'All events' })).toBeFocused({
+      timeout: 250,
+    });
+  }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await list.getByRole('link', { name: 'Workshop' }).click();
   await expect(page).toHaveURL('/events?category=workshop');
 });
 

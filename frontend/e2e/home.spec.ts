@@ -201,7 +201,7 @@ test('the bar stays, and the Events card lies flat once it is scrolled to', asyn
   await expect(bar).toHaveAttribute('data-over', 'page');
 });
 
-test('an event and a type of event rise on glass under the pointer', async ({
+test('an event and the way to all events rise on glass under the pointer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -218,8 +218,27 @@ test('an event and a type of event rise on glass under the pointer', async ({
   expect((await pane.boundingBox())!.width).toBeGreaterThanOrEqual(
     (await row.boundingBox())!.width,
   );
-  const type = events.locator('a[href*="category="]').first();
-  await type.hover();
-  await expect(type.locator('.glass-lift')).toHaveCSS('translate', '0px -4px');
+  const all = events.getByText('All events').first();
+  await all.hover();
+  await expect(all).toHaveCSS('translate', '0px -4px');
   await expect(pane).toHaveCSS('opacity', '0');
+});
+
+test('the logos move to the right until someone stops them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const strip = page.locator('.strip');
+  test.skip((await strip.count()) === 0, 'No sponsors or partners');
+  await strip.evaluate((one) => one.scrollIntoView());
+  const left = async () => (await strip.boundingBox())!.x;
+  const before = await left();
+  await expect.poll(left).toBeGreaterThan(before + 20);
+  await page.getByRole('button', { name: 'Stop the moving logos' }).click();
+  await expect(strip).toHaveCSS('animation-play-state', 'paused');
+  await page.getByRole('button', { name: 'Move the logos again' }).click();
+  await expect(strip).toHaveCSS('animation-play-state', 'running');
+  // Only one set of logos can be reached with the keyboard.
+  await expect(strip.locator('ul:not([inert])')).toHaveCount(1);
 });
