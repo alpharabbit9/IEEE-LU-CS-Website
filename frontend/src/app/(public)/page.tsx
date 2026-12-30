@@ -10,7 +10,7 @@ import { TeamPreview } from '@/components/sections/team-preview';
 import { RecentEvents } from '@/components/sections/recent-events';
 import { getAboutContent } from '@/features/about/public-about';
 import { getEventFilters, getEvents } from '@/features/events/public-events';
-import { getCommittee } from '@/features/organization/public-committee';
+import { getTeamCards } from '@/features/organization/team-cards';
 import { getPublicPartners } from '@/features/partners/public-partners';
 import { getHiddenSections } from '@/features/settings/home-sections';
 import { getPublicSettings } from '@/features/settings/public-site';
@@ -47,7 +47,7 @@ export default async function HomePage() {
     ongoing,
     upcoming,
     completed,
-    committee,
+    team,
     statistics,
   ] = await Promise.all([
     load(['ABOUT', 'PILLARS'], getAboutContent),
@@ -58,7 +58,7 @@ export default async function HomePage() {
     // The numbers need to know how many events are still to come.
     load(['EVENTS', 'STATISTICS'], () => getEvents({ status: 'UPCOMING' }, 3)),
     load(['EVENTS'], () => getEvents({ status: 'COMPLETED' }, 2)),
-    load(['TEAM'], () => getCommittee()),
+    load(['TEAM'], getTeamCards),
     load(['STATISTICS'], getStatistics),
   ]);
   const partners = [sponsors, collaborations].filter((group) => group !== null);
@@ -89,9 +89,7 @@ export default async function HomePage() {
         </div>
         {about && isOn('PILLARS') && <Pillars activities={about.activities} />}
         <Advisors />
-        {committee !== null && typeof committee === 'object' && (
-          <TeamPreview committee={committee} />
-        )}
+        {team && <TeamPreview team={team} />}
       </div>
       {partners.length > 0 && <PartnersPreview groups={partners} />}
       <ClosingCta />

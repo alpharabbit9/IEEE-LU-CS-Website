@@ -3,9 +3,11 @@ import { getAboutContent } from '@/features/about/public-about';
 import type { AboutContent } from '@/features/about/types';
 import { getEventFilters, getEvents } from '@/features/events/public-events';
 import type { EventCard } from '@/features/events/types';
+import { getPublicMember } from '@/features/members/public-members';
 import { getCommittee } from '@/features/organization/public-committee';
 import { getPublicPartners } from '@/features/partners/public-partners';
 import type { PublicPartner } from '@/features/partners/types';
+import type { PublicMember } from '@/features/members/types';
 import type { Committee } from '@/features/organization/types';
 import { getHiddenSections } from '@/features/settings/home-sections';
 import { getPublicSettings } from '@/features/settings/public-site';
@@ -14,6 +16,7 @@ import HomePage from './page';
 
 jest.mock('@/features/about/public-about');
 jest.mock('@/features/events/public-events');
+jest.mock('@/features/members/public-members');
 jest.mock('@/features/organization/public-committee');
 jest.mock('@/features/partners/public-partners');
 jest.mock('@/features/settings/home-sections');
@@ -237,6 +240,18 @@ it('shows the first four of the committee, linked where there is a profile (HOME
     level: 4,
     team: null,
   }));
+  jest.mocked(getPublicMember).mockImplementation((slug) =>
+    Promise.resolve(
+      slug === 'ada'
+        ? ({
+            links: [
+              { type: 'GITHUB', url: 'https://github.com/ada' },
+              { type: 'PORTFOLIO', url: 'https://ada.example.org' },
+            ],
+          } as PublicMember)
+        : 'missing',
+    ),
+  );
   await show(null, null, {
     session: '2026-2027',
     isCurrent: true,
@@ -244,10 +259,19 @@ it('shows the first four of the committee, linked where there is a profile (HOME
     sessions: ['2026-2027'],
   });
   expect(screen.getByRole('heading', { name: 'Our team' })).toBeVisible();
-  expect(screen.getByRole('link', { name: /Ada/ })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Ada' })).toHaveAttribute(
     'href',
     '/members/ada',
   );
+  // Only the profiles a member shows, and only the three kinds the card has a mark for.
+  expect(
+    screen
+      .getAllByRole('link', { name: /on (Facebook|LinkedIn|GitHub)$/ })
+      .map((link) => [
+        link.getAttribute('aria-label'),
+        link.getAttribute('href'),
+      ]),
+  ).toEqual([['Ada on GitHub', 'https://github.com/ada']]);
   expect(screen.getByText('Ben')).toBeVisible();
   expect(screen.queryByRole('link', { name: /Ben/ })).not.toBeInTheDocument();
   expect(screen.queryByText('Eva')).not.toBeInTheDocument();

@@ -285,3 +285,37 @@
     }
   }
 }
+
+/*
+ * A card whose foot holds a row of round links (components/sections/team-preview.tsx). The row waits
+ * under the edge; with the cursor or the focus on the card the foot moves up and the links follow
+ * one after another. Where nothing can hover they are simply there.
+ */
+@media (hover: hover) {
+  .rise .rise-foot,
+  .rise .rise-ball {
+    transition: translate var(--duration-slow) var(--ease-out);
+  }
+  .rise:not(:hover, :focus-within) .rise-foot {
+    /* A link and the space above it. */
+    translate: 0 calc(2.75rem + var(--space-md));
+  }
+  .rise:not(:hover, :focus-within) .rise-ball {
+    translate: 0 4rem;
+  }
+  .rise:is(:hover, :focus-within) .rise-ball {
+    transition-duration: 420ms;
+  }
+  .rise:is(:hover, :focus-within) .rise-ball:nth-child(2) {
+    transition-delay: 80ms;
+  }
+  .rise:is(:hover, :focus-within) .rise-ball:nth-child(3) {
+    transition-delay: 160ms;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .rise .rise-foot,
+  .rise .rise-ball {
+    transition: none;
+  }
+}

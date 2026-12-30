@@ -175,6 +175,11 @@ export async function loadMembers(tx: Tx): Promise<void> {
               url: 'https://www.linkedin.com/',
               displayOrder: 1,
             },
+            {
+              type: 'FACEBOOK',
+              url: 'https://www.facebook.com/',
+              displayOrder: 2,
+            },
           ],
         },
       },
