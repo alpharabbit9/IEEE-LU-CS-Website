@@ -223,13 +223,65 @@
     }
     .power-line {
       animation: wire-on linear both;
-      animation-timeline: view();
-      animation-range: entry 100% cover 45%;
+      animation-timeline: --power-on;
+      animation-range: cover calc(20% + var(--at) * 26%) cover
+        calc(25% + var(--at) * 26%);
     }
     .power-wire {
       animation: wire-on linear both;
       animation-timeline: --power-on;
       animation-range: cover 41% cover 54%;
+    }
+  }
+}
+
+/*
+ * A card with two sides (components/sections/flip-card.tsx). The outer box stays still, so the cursor
+ * never falls off a card that is halfway round. With reduced motion the sides fade instead.
+ */
+@utility flip {
+  perspective: 1200px;
+
+  .flip-sides {
+    transform-style: preserve-3d;
+    transition: rotate 600ms var(--ease-out);
+  }
+  .flip-front,
+  .flip-back {
+    grid-area: 1 / 1;
+    min-width: 0;
+    backface-visibility: hidden;
+  }
+  .flip-back {
+    rotate: y 180deg;
+  }
+  &[data-turned] .flip-sides {
+    rotate: y 180deg;
+  }
+  @media (hover: hover) {
+    &:hover .flip-sides {
+      rotate: y 180deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flip-sides,
+    .flip-back,
+    &[data-turned] .flip-sides,
+    &:hover .flip-sides {
+      rotate: none;
+    }
+    .flip-back {
+      opacity: 0;
+      transition: opacity var(--duration-base) ease-out;
+    }
+    &[data-turned] .flip-back {
+      opacity: 1;
+    }
+    @media (hover: hover) {
+      &:hover .flip-back {
+        opacity: 1;
+      }
     }
   }
 }

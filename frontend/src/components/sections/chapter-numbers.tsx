@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Award, CalendarDays, type LucideIcon, Users } from 'lucide-react';
 import { Reveal } from '@/components/shared/reveal';
 import { CountUp } from '@/features/statistics/components/count-up';
@@ -9,7 +10,7 @@ const COUNT_MS = 2000;
 const YEARS = 5;
 
 /**
- * HOME-04: three small panes of glass under "Who we are" that count up when they are scrolled to. Members and
+ * HOME-04: three small cards under "Who we are" that count up when they are scrolled to. Members and
  * events come from the records and keep the label set in the dashboard. A number that is switched
  * off there, or still 0, has no card; without either, the years are left out too.
  */
@@ -42,25 +43,25 @@ export function ChapterNumbers({
   return (
     <section
       aria-label="The chapter in numbers"
-      className="relative isolate page-container"
+      className="power-on page-container"
     >
-      <Line />
-      <dl className="flex justify-center gap-sm sm:gap-xl lg:justify-evenly">
+      <dl className="flex justify-center gap-(--gap) [--gap:var(--space-sm)] sm:[--gap:var(--space-xl)] lg:[--gap:14vw]">
         {cards.map(({ icon: Icon, label, value, suffix }, index) => (
           <Reveal
             key={label}
             index={index}
-            className="flex aspect-square w-full max-w-52 min-w-0 flex-col-reverse justify-between rounded-xl glass-page p-sm text-primary transition-[border-color,opacity,translate] duration-base hover:border-primary-500 sm:p-lg"
+            className="relative flex aspect-square w-full max-w-52 min-w-0 flex-col-reverse items-center justify-center gap-xs rounded-2xl border border-border ember p-sm text-center shadow-lg sm:p-md"
           >
-            <dt className="type-small text-secondary sm:type-body-lg sm:font-medium">
+            <dt className="min-h-[2lh] type-small text-secondary sm:min-h-0 sm:type-body-lg sm:font-medium">
               {label}
             </dt>
-            <dd className="flex items-start justify-between gap-sm type-h1 tabular-nums sm:type-hero">
+            <dd className="flex flex-col-reverse items-center gap-sm type-h1 text-primary tabular-nums sm:type-hero">
+              <Line index={index} count={cards.length} />
               <CountUp value={value} suffix={suffix} duration={COUNT_MS} />
               <Icon
                 aria-hidden
                 strokeWidth={1.5}
-                className="mt-xs size-7 shrink-0 text-primary-500 max-sm:hidden"
+                className="size-6 shrink-0 text-primary-500 sm:size-8"
               />
             </dd>
           </Reveal>
@@ -70,27 +71,29 @@ export function ChapterNumbers({
   );
 }
 
-/** The hero's line again. It runs behind the panes, which is what shows that they are glass. */
-function Line() {
+/**
+ * The hero's line again. It comes from the card before, meets this one at its edge and goes around
+ * it. Nothing runs behind the cards.
+ */
+function Line({ index, count }: { index: number; count: number }) {
+  const pieces = 2 * count - 1;
+  const at = (piece: number) => ({ '--at': piece / pieces }) as CSSProperties;
+
   return (
-    <div
-      aria-hidden
-      className="power-line absolute inset-x-(--page-gutter) inset-y-0 -z-10 text-primary-500"
-    >
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="size-full"
-      >
-        <path
-          d="M0 50H21V28H50V72H79V50H100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={4}
-          vectorEffect="non-scaling-stroke"
+    <>
+      {index > 0 && (
+        <span
+          aria-hidden
+          style={at(2 * index - 1)}
+          className="power-line absolute top-1/2 right-full h-px w-[calc(var(--gap)+2px)] bg-primary-500"
         />
-      </svg>
-    </div>
+      )}
+      <span
+        aria-hidden
+        style={at(2 * index)}
+        className="power-line pointer-events-none absolute -inset-px rounded-2xl border border-primary-500"
+      />
+    </>
   );
 }
 
