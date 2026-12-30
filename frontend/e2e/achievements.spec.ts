@@ -125,10 +125,6 @@ test('from a draft through a return to the website', async ({
     await expect(
       visitor.getByRole('listitem').filter({ hasText: 'Achievement ·' }),
     ).toContainText([title]);
-    await visitor.goto('/');
-    await expect(
-      visitor.getByRole('heading', { name: 'What our members achieved' }),
-    ).toBeVisible();
     await visitor.close();
   } finally {
     await page.getByRole('button', { name: 'Take off the website' }).click();

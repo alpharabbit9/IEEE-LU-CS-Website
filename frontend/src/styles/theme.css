@@ -248,6 +248,17 @@
   transition: opacity var(--duration-base) ease-out;
 }
 
+/* The foot of a photo on an `ember` card: it sinks into the card's colour, dark enough for text. */
+@utility scrim-ember {
+  --scrim: color-mix(in oklab, var(--ember) 30%, var(--surface-inverse));
+  background-image: linear-gradient(
+    to top in oklab,
+    var(--scrim),
+    color-mix(in oklab, var(--scrim) 88%, transparent) 60%,
+    transparent
+  );
+}
+
 /* A pane of glass on a dark, coloured surface: it blurs what is behind it and catches light above. */
 @utility glass {
   border: 1px solid color-mix(in oklab, var(--text-inverse) 22%, transparent);

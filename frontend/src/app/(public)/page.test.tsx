@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { getAboutContent } from '@/features/about/public-about';
 import type { AboutContent } from '@/features/about/types';
-import { getAchievements } from '@/features/achievements/public-achievements';
 import { getEventFilters, getEvents } from '@/features/events/public-events';
 import type { EventCard } from '@/features/events/types';
 import { getCommittee } from '@/features/organization/public-committee';
@@ -14,7 +13,6 @@ import { getStatistics } from '@/features/statistics/public-statistics';
 import HomePage from './page';
 
 jest.mock('@/features/about/public-about');
-jest.mock('@/features/achievements/public-achievements');
 jest.mock('@/features/events/public-events');
 jest.mock('@/features/organization/public-committee');
 jest.mock('@/features/partners/public-partners');
@@ -58,7 +56,6 @@ async function show(
   partners: PublicPartner[] | null,
   committee: Committee | 'unavailable' = 'unavailable',
 ) {
-  jest.mocked(getAchievements).mockResolvedValue(null);
   jest
     .mocked(getPublicSettings)
     .mockResolvedValue({ 'chapter.name': 'Our chapter' });
@@ -178,6 +175,7 @@ describe('HomePage', () => {
     for (const way of ways) expect(way).toHaveAttribute('href', '/join');
     expect(headings()).toEqual([
       'What you can do here',
+      'Our advisors',
       'Sponsors and collaborations',
       'Come and build with us',
     ]);
@@ -226,7 +224,7 @@ describe('HomePage', () => {
 
   it('keeps the hero and the way to join when the API cannot be reached', async () => {
     await show(null, null);
-    expect(headings()).toEqual(['Come and build with us']);
+    expect(headings()).toEqual(['Our advisors', 'Come and build with us']);
   });
 });
 

@@ -16,7 +16,10 @@ import {
   useHomeSections,
   useSaveHomeSections,
 } from '../hooks/use-home-sections';
-import type { AdminHomeSections } from '../types';
+import type { AdminHomeSections, HomeSectionKey } from '../types';
+
+/** The API still knows these sections, but Home no longer has them. */
+const GONE: HomeSectionKey[] = ['PROJECTS', 'ACHIEVEMENTS', 'POSTS'];
 
 /** `/dashboard/settings/home` (ADM-07). Shaping only: the API decides. */
 export function HomeSectionsView() {
@@ -26,8 +29,8 @@ export function HomeSectionsView() {
       <div className="flex flex-col gap-lg">
         <PageHeader title="Home page">
           Choose what the <TextLink href="/">Home page</TextLink> shows, in this
-          order. A section with nothing in it stays away by itself. The opening
-          and the last call to join are always there.
+          order. A section with nothing in it stays away by itself. The opening,
+          the advisors and the last call to join are always there.
         </PageHeader>
         {isPending && (
           <div>
@@ -79,33 +82,35 @@ function HomeSectionsForm({ sections }: AdminHomeSections) {
           'flex max-w-160 flex-col divide-y divide-border px-lg',
         )}
       >
-        {rows.map(({ key, label, isVisible }, index) => {
-          const id = `section-${key.toLowerCase()}`;
-          return (
-            <li key={key} className="flex min-h-14 items-center gap-md py-sm">
-              <span
-                aria-hidden
-                className="w-6 type-small text-muted tabular-nums"
-              >
-                {index + 1}
-              </span>
-              <Label htmlFor={id} className="flex-1">
-                {label}
-              </Label>
-              <Switch
-                id={id}
-                checked={isVisible}
-                onCheckedChange={(next) =>
-                  setRows((current) =>
-                    current.map((row) =>
-                      row.key === key ? { ...row, isVisible: next } : row,
-                    ),
-                  )
-                }
-              />
-            </li>
-          );
-        })}
+        {rows
+          .filter(({ key }) => !GONE.includes(key))
+          .map(({ key, label, isVisible }, index) => {
+            const id = `section-${key.toLowerCase()}`;
+            return (
+              <li key={key} className="flex min-h-14 items-center gap-md py-sm">
+                <span
+                  aria-hidden
+                  className="w-6 type-small text-muted tabular-nums"
+                >
+                  {index + 1}
+                </span>
+                <Label htmlFor={id} className="flex-1">
+                  {label}
+                </Label>
+                <Switch
+                  id={id}
+                  checked={isVisible}
+                  onCheckedChange={(next) =>
+                    setRows((current) =>
+                      current.map((row) =>
+                        row.key === key ? { ...row, isVisible: next } : row,
+                      ),
+                    )
+                  }
+                />
+              </li>
+            );
+          })}
       </ol>
       <Button type="submit" loading={save.isPending} className="self-start">
         {save.isPending ? 'Saving…' : 'Save Home page'}

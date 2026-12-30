@@ -108,10 +108,6 @@ test('from an empty page to the website', async ({ page, browser }) => {
     await expectSound(visitor);
     await visitor.getByRole('link', { name: 'See their profile' }).click();
     await expect(visitor.getByRole('link', { name: title })).toBeVisible();
-    await visitor.goto('/');
-    await expect(
-      visitor.getByRole('heading', { name: 'From our members' }),
-    ).toBeVisible();
   } finally {
     await takeOff(page);
   }

@@ -18,6 +18,7 @@ it('switches a section off, saves only what is hidden and refreshes Home', async
   const sections = [
     { key: 'EVENTS', label: 'Events', isVisible: true },
     { key: 'TEAM', label: 'Our team', isVisible: false },
+    { key: 'PARTNERS', label: 'Partners', isVisible: true },
     { key: 'POSTS', label: 'Recent posts', isVisible: true },
   ];
   api.mockResolvedValue({ sections });
@@ -30,12 +31,14 @@ it('switches a section off, saves only what is hidden and refreshes Home', async
   expect(
     await screen.findByRole('switch', { name: 'Our team' }),
   ).not.toBeChecked();
-  await user.click(screen.getByRole('switch', { name: 'Recent posts' }));
+  // Home no longer has this section, so there is nothing to switch.
+  expect(screen.queryByText('Recent posts')).toBeNull();
+  await user.click(screen.getByRole('switch', { name: 'Partners' }));
   await user.click(screen.getByRole('button', { name: 'Save Home page' }));
   await waitFor(() =>
     expect(api).toHaveBeenLastCalledWith('/admin/settings/home-sections', {
       method: 'PUT',
-      body: { hidden: ['TEAM', 'POSTS'] },
+      body: { hidden: ['TEAM', 'PARTNERS'] },
     }),
   );
   expect(await screen.findByText('Home page saved')).toBeInTheDocument();

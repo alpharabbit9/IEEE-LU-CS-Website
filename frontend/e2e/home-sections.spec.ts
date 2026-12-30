@@ -13,11 +13,11 @@ test('a Super Admin switches sections of Home off and on', async ({ page }) => {
   test.skip(!ADMIN[0] || !ADMIN[1], 'E2E_ADMIN_* not set');
   test.setTimeout(60_000);
   await signIn(page, '/dashboard/settings/home');
-  await expect(page.getByRole('switch')).toHaveCount(10);
+  await expect(page.getByRole('switch')).toHaveCount(7);
   await expectSound(page);
   const toggle = async () => {
     await page.goto('/dashboard/settings/home');
-    await expect(page.getByRole('switch')).toHaveCount(10);
+    await expect(page.getByRole('switch')).toHaveCount(7);
     for (const one of await page.getByRole('switch').all()) await one.click();
     await page.getByRole('button', { name: 'Save Home page' }).click();
     await expect(page.getByText('Home page saved')).toBeVisible();
@@ -26,8 +26,9 @@ test('a Super Admin switches sections of Home off and on', async ({ page }) => {
 
   await toggle();
   try {
-    // Only the closing call is left under the hero.
+    // Only the advisors and the closing call are left under the hero.
     await expect(page.locator('main h2')).toHaveText([
+      /Our advisors/,
       /Come and build with us/,
     ]);
     await expectSound(page);

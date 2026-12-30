@@ -1,21 +1,16 @@
 import { pageMetadata } from '@/lib/seo/metadata';
-import { AchievementsStrip } from '@/components/sections/achievements-strip';
 import { AboutPreview } from '@/components/sections/about-preview';
+import { Advisors } from '@/components/sections/advisors';
 import { ChapterNumbers } from '@/components/sections/chapter-numbers';
 import { ClosingCta } from '@/components/sections/closing-cta';
 import { HomeHero } from '@/components/sections/home-hero';
 import { PartnersPreview } from '@/components/sections/partners-preview';
 import { Pillars } from '@/components/sections/pillars';
-import { ProjectShowcase } from '@/components/sections/project-showcase';
 import { TeamPreview } from '@/components/sections/team-preview';
-import { RecentPosts } from '@/components/sections/recent-posts';
 import { RecentEvents } from '@/components/sections/recent-events';
 import { getAboutContent } from '@/features/about/public-about';
-import { getAchievements } from '@/features/achievements/public-achievements';
 import { getEventFilters, getEvents } from '@/features/events/public-events';
 import { getCommittee } from '@/features/organization/public-committee';
-import { getPosts } from '@/features/posts/public-posts';
-import { getProjects } from '@/features/projects/public-projects';
 import { getPublicPartners } from '@/features/partners/public-partners';
 import { getHiddenSections } from '@/features/settings/home-sections';
 import { getPublicSettings } from '@/features/settings/public-site';
@@ -33,8 +28,8 @@ export const metadata = pageMetadata({
 
 /**
  * Home, in the order of ADR 0044. A section is left out when it is switched off (ADM-07), when
- * it has nothing to show (HOME-14) or when the API cannot be reached; the hero and the way to join
- * are always there.
+ * it has nothing to show (HOME-14) or when the API cannot be reached; the hero, the advisors and the
+ * way to join are always there.
  */
 export default async function HomePage() {
   const [settings, hidden] = await Promise.all([
@@ -53,9 +48,6 @@ export default async function HomePage() {
     upcoming,
     completed,
     committee,
-    achievements,
-    posts,
-    projects,
     statistics,
   ] = await Promise.all([
     load(['ABOUT', 'PILLARS'], getAboutContent),
@@ -67,9 +59,6 @@ export default async function HomePage() {
     load(['EVENTS', 'STATISTICS'], () => getEvents({ status: 'UPCOMING' }, 3)),
     load(['EVENTS'], () => getEvents({ status: 'COMPLETED' }, 2)),
     load(['TEAM'], () => getCommittee()),
-    load(['ACHIEVEMENTS'], () => getAchievements({}, 4)),
-    load(['POSTS'], () => getPosts({}, 3)),
-    load(['PROJECTS'], () => getProjects({}, 3)),
     load(['STATISTICS'], getStatistics),
   ]);
   const partners = [sponsors, collaborations].filter((group) => group !== null);
@@ -99,9 +88,7 @@ export default async function HomePage() {
           />
         </div>
         {about && isOn('PILLARS') && <Pillars activities={about.activities} />}
-        {projects && <ProjectShowcase projects={projects.items} />}
-        {achievements && <AchievementsStrip items={achievements.items} />}
-        {posts && <RecentPosts posts={posts.items} />}
+        <Advisors />
         {committee !== null && typeof committee === 'object' && (
           <TeamPreview committee={committee} />
         )}

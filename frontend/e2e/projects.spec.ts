@@ -54,14 +54,7 @@ test('a team project, from the form to Home and the profile', async ({
   await expectSound(page);
   try {
     const visitor = await (await browser.newContext()).newPage();
-    await visitor.goto('/');
-    await expect(
-      visitor.getByRole('heading', { name: 'Built by our members' }),
-    ).toBeVisible();
-    await expect(visitor.getByRole('heading', { name: title })).toBeVisible();
-    await visitor
-      .getByRole('link', { name: 'Explore Member Showcase' })
-      .click();
+    await visitor.goto('/innovations');
     const card = visitor.getByRole('article').filter({ hasText: title });
     await expect(card.getByText('Soldering')).toBeVisible();
     await expect(card.getByText('January 2026 to February 2026')).toBeVisible();
